@@ -25,6 +25,8 @@ describe("typst error bar", () => {
         { message: "unknown variable: x", line: 2, file: "main.typ" },
         { message: "second failure", line: 5, file: null },
       ],
+      gen: 1,
+      page_sizes: [{ width: 595, height: 842 }],
     });
     renderPreviewNow("#typst");
     await vi.waitFor(() => {
@@ -44,6 +46,8 @@ describe("typst error bar", () => {
     invokeMock.mockResolvedValue({
       pages: [],
       errors: [{ message: "boom", line: null, file: null }],
+      gen: 1,
+      page_sizes: [{ width: 595, height: 842 }],
     });
     renderPreviewNow("#typst");
     await vi.waitFor(() => {
@@ -58,6 +62,8 @@ describe("typst error bar", () => {
     invokeMock.mockResolvedValue({
       pages: [],
       errors: [{ message: "boom", line: null, file: null }],
+      gen: 1,
+      page_sizes: [{ width: 595, height: 842 }],
     });
     renderPreviewNow("#typst");
     await vi.waitFor(() => {
@@ -73,12 +79,19 @@ describe("typst error bar", () => {
     invokeMock.mockResolvedValueOnce({
       pages: [],
       errors: [{ message: "boom", line: null, file: null }],
+      gen: 1,
+      page_sizes: [{ width: 595, height: 842 }],
     });
     renderPreviewNow("#typst");
     await vi.waitFor(() => {
       expect(document.querySelector("#preview > #preview-error")).not.toBeNull();
     });
-    invokeMock.mockResolvedValueOnce({ pages: ["<svg/>"], errors: [] });
+    invokeMock.mockResolvedValueOnce({
+      pages: ["<svg/>"],
+      errors: [],
+      gen: 1,
+      page_sizes: [{ width: 595, height: 842 }],
+    });
     renderPreviewNow("#typst fixed");
     await vi.waitFor(() => {
       // success wipes pane children, so the bar is gone from the DOM entirely
@@ -91,12 +104,19 @@ describe("typst error bar", () => {
     invokeMock.mockResolvedValueOnce({
       pages: [],
       errors: [{ message: "boom", line: 1, file: null }],
+      gen: 1,
+      page_sizes: [{ width: 595, height: 842 }],
     });
     renderPreviewNow("#typst");
     await vi.waitFor(() => {
       expect(document.querySelector("#preview > #preview-error")).not.toBeNull();
     });
-    invokeMock.mockResolvedValueOnce({ pages: ["<svg/>"], errors: [] });
+    invokeMock.mockResolvedValueOnce({
+      pages: ["<svg/>"],
+      errors: [],
+      gen: 1,
+      page_sizes: [{ width: 595, height: 842 }],
+    });
     renderPreviewNow("#typst ok"); // success wipes pane children incl. the bar
     await vi.waitFor(() => {
       expect(document.querySelector("#preview .typst-page")).not.toBeNull();
@@ -104,6 +124,8 @@ describe("typst error bar", () => {
     invokeMock.mockResolvedValueOnce({
       pages: [],
       errors: [{ message: "boom again", line: 1, file: null }],
+      gen: 1,
+      page_sizes: [{ width: 595, height: 842 }],
     });
     renderPreviewNow("#typst broken");
     await vi.waitFor(() => {

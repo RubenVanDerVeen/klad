@@ -30,9 +30,27 @@ export interface TypstError {
   file?: string | null;
 }
 
+export interface PageSize {
+  width: number; // typst pt
+  height: number; // typst pt
+}
+
+export interface JumpTarget {
+  file: string | null; // null = main entry (active tab)
+  byte: number; // UTF-8 byte offset
+}
+
+export interface PagePoint {
+  page: number; // 1-based
+  x: number; // typst pt
+  y: number; // typst pt
+}
+
 export interface TypstResult {
   pages: string[];
   errors: TypstError[];
+  gen: number;
+  page_sizes: PageSize[];
 }
 
 export function compileTypst(
@@ -42,6 +60,19 @@ export function compileTypst(
   overrides: Record<string, string>,
 ): Promise<TypstResult> {
   return invoke<TypstResult>("compile_typst", { text, path, root, overrides });
+}
+
+export function typstJumpFromClick(
+  gen: number,
+  page: number,
+  x: number,
+  y: number,
+): Promise<JumpTarget | null> {
+  return invoke<JumpTarget | null>("typst_jump_from_click", { gen, page, x, y });
+}
+
+export function typstJumpFromCursor(gen: number, byte: number): Promise<PagePoint[]> {
+  return invoke<PagePoint[]>("typst_jump_from_cursor", { gen, byte });
 }
 
 export interface DirEntry {
