@@ -8,6 +8,15 @@
   --hover-bg: #eaeaea;
   --code-bg: #f0f0f0;
   --heading-border: #e0e0e0;
+  /* Syntax token palette: light = typst.app (authoritative), dark = derived. */
+  --tok-keyword: #d73948;
+  --tok-string: #198810;
+  --tok-number: #b60157;
+  --tok-function: #4b69c6;
+  --tok-interpolated: #8b41b1;
+  --tok-escape: #1d6c76;
+  --tok-comment: #74747c;
+  --tok-mono: #6b6b6f;
   color-scheme: light;
 }
 
@@ -21,6 +30,14 @@
   --hover-bg: #2c313a;
   --code-bg: #2c313a;
   --heading-border: #3e4451;
+  --tok-keyword: #ef7079;
+  --tok-string: #57c785;
+  --tok-number: #e695c1;
+  --tok-function: #85a3f5;
+  --tok-interpolated: #b98ae0;
+  --tok-escape: #58c5d1;
+  --tok-comment: #8f8f99;
+  --tok-mono: #9a9aa0;
   color-scheme: dark;
 }
 
@@ -328,6 +345,19 @@ dialog {
 [data-theme="dark"] .cm-content { caret-color: #fff; }
 [data-theme="dark"] .cm-selectionBackground,
 [data-theme="dark"] .cm-content ::selection { background-color: #264f78; }
+
+/* Line-number gutter */
+#editor .cm-gutters {
+  border: none;
+  border-right: 1px solid #e6e6e9;
+  background-color: #fafafa;
+  color: #9a9aa0;
+}
+[data-theme="dark"] #editor .cm-gutters {
+  border-right: 1px solid #33333a;
+  background-color: #232327;
+  color: #5c5c64;
+}
 
 #preview table.frontmatter {
   font-size: 85%;

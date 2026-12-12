@@ -5,7 +5,7 @@ import { gotoLine, openSearchPanel } from "@codemirror/search";
 import { EditorView } from "@codemirror/view";
 import { askSave, showError } from "./dialogs";
 import { DocMeta, fileName, newDoc, windowTitle } from "./document";
-import { createEditor, getText, setText, setWrap } from "./editor";
+import { createEditor, DocKind, getText, setLanguage, setText, setWrap } from "./editor";
 import { getStartupFile, listDir, listenOpenFile, readFile, saveFile } from "./fileio";
 import { MenuHandles, setupMenu } from "./menu";
 import { loadSession, saveSession, Session, toSession } from "./session";
@@ -204,6 +204,7 @@ function createTab(initialText: string, initialMeta: DocMeta): RuntimeTab {
       if (owner.id === coll.activeId) setCursor(line, col);
     },
     settings.wrap,
+    docKind(initialMeta),
   );
   owner.view = view;
   setText(view, initialText);
@@ -243,6 +244,11 @@ function isCsv(m: DocMeta): boolean {
   return /\.csv$/i.test(m.path ?? "");
 }
 
+// Editor language kind for a document (same values as the preview kinds).
+function docKind(m: DocMeta): DocKind {
+  return isMarkdown(m) ? "md" : isTypst(m) ? "typ" : isCsv(m) ? "csv" : "none";
+}
+
 function applyPreviewMode(): void {
   const kind: "md" | "typ" | "csv" | null = isMarkdown(meta) ? "md" : isTypst(meta) ? "typ" : isCsv(meta) ? "csv" : null;
   setPreviewVisible(kind !== null);
@@ -250,6 +256,7 @@ function applyPreviewMode(): void {
   // dispatches correctly. For 'typ' the kind is read inside the async branch.
   setPreviewKind(kind ?? "md");
   setPreviewBaseDir(meta.path ? dirName(meta.path) : null);
+  setLanguage(activeTab().view, kind ?? "none");
   refreshTypstProvider();
   if (kind) renderPreviewNow(getText(activeTab().view));
   void menuHandles?.previewItem.setChecked(kind !== null);

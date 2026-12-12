@@ -1,9 +1,42 @@
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { gotoLine, openSearchPanel, search, searchKeymap } from "@codemirror/search";
-import { Annotation, Compartment, EditorState } from "@codemirror/state";
-import { EditorView, keymap } from "@codemirror/view";
+import { Annotation, Compartment, EditorState, Extension } from "@codemirror/state";
+import { EditorView, keymap, lineNumbers } from "@codemirror/view";
+import { LanguageSupport, syntaxHighlighting } from "@codemirror/language";
+import { markdown } from "@codemirror/lang-markdown";
+import { typst_lezer } from "codemirror-lang-typst/lezer";
+import { highlightStyle } from "./highlight";
 
 const wrapCompartment = new Compartment();
+const langCompartment = new Compartment();
+
+// Document kinds, matching the preview kinds; main.ts maps null/absent -> "none".
+export type DocKind = "md" | "typ" | "csv" | "none";
+
+/**
+ * Bare typst grammar without the package's default support bundle
+ * (folding/indent/lint + its own HighlightStyle). Our CSS-var HighlightStyle
+ * rides along as the later extension, so it wins.
+ */
+function typstLanguage(): Extension {
+  const support = typst_lezer();
+  return support instanceof LanguageSupport ? support.language : support;
+}
+
+export function languageExtension(kind: DocKind): Extension {
+  switch (kind) {
+    case "typ":
+      return [typstLanguage(), syntaxHighlighting(highlightStyle)];
+    case "md":
+      return [markdown(), syntaxHighlighting(highlightStyle)];
+    default:
+      return [];
+  }
+}
+
+export function setLanguage(view: EditorView, kind: DocKind): void {
+  view.dispatch({ effects: langCompartment.reconfigure(languageExtension(kind)) });
+}
 
 // Marks transactions produced by setText so the dirty listener can ignore them.
 const programmatic = Annotation.define<boolean>();
@@ -13,10 +46,12 @@ export function createEditor(
   onDocChanged: () => void,
   onCursor: (line: number, col: number) => void,
   initialWrap: boolean = true,
+  kind: DocKind = "none",
 ): EditorView {
   return new EditorView({
     state: EditorState.create({
       extensions: [
+        lineNumbers(),
         history(),
         search({ top: true }),
         // custom bindings first so they win over searchKeymap defaults:
@@ -27,6 +62,7 @@ export function createEditor(
         ]),
         keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap]),
         wrapCompartment.of(initialWrap ? EditorView.lineWrapping : []),
+        langCompartment.of(languageExtension(kind)),
         EditorView.updateListener.of((u) => {
           if (u.docChanged) {
             const isProgrammatic = u.transactions.some(
