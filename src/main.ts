@@ -5,24 +5,33 @@ import { gotoLine, openSearchPanel } from "@codemirror/search";
 import { EditorView } from "@codemirror/view";
 import { askSave, showError } from "./dialogs";
 import { DocMeta, fileName, newDoc, windowTitle } from "./document";
-import { createEditor, DocKind, getText, setLanguage, setText, setWrap } from "./editor";
-import { getStartupFile, listDir, listenOpenFile, readFile, saveFile } from "./fileio";
+import { createEditor, DocKind, flashLine, getText, setLanguage, setText, setWrap } from "./editor";
+import {
+  getStartupFile,
+  listDir,
+  listenOpenFile,
+  readFile,
+  saveFile,
+  type JumpTarget,
+} from "./fileio";
 import { MenuHandles, setupMenu } from "./menu";
 import { loadSession, saveSession, Session, toSession } from "./session";
 import { clampFontSize, clampZoom, loadSettings, saveSettings, Settings } from "./settings";
 import { initStatusBar, setCursor, setEncoding, setEol, setZoomDisplay } from "./statusbar";
 import {
+  initPreviewInteractions,
   initPreviewZoom,
   isPreviewVisible,
+  jumpToPreview,
   renderPreviewNow,
   setPreviewBaseDir,
   setPreviewKind,
   setPreviewVisible,
   setTypstProjectProvider,
-  syncPreviewScroll,
   TypstProject,
   updatePreview,
 } from "./preview";
+import { posToUtf8, utf8ToPos } from "./textpos";
 import { initTree, renderTreeRoot, clearTree } from "./tree";
 import { applyUiLayout, getUiLayout, initPanelSplitters, loadUiLayout, saveUiLayout } from "./uilayout";
 import { collectOverrides, clearWorkspace, loadWorkspace, OverrideEntry, saveWorkspace } from "./workspace";
@@ -198,7 +207,13 @@ function createTab(initialText: string, initialMeta: DocMeta): RuntimeTab {
         }
       }
       if (owner.id === coll.activeId) {
-        updatePreview(getText(owner.view));
+        const text = getText(owner.view);
+        // edit origin: the preview follows the cursor after the recompile
+        updatePreview(
+          text,
+          "edit",
+          posToUtf8(text, owner.view.state.selection.main.head),
+        );
       }
     },
     (line, col) => {
@@ -214,10 +229,6 @@ function createTab(initialText: string, initialMeta: DocMeta): RuntimeTab {
   return owner;
 }
 
-function activeScrollDom(): HTMLElement {
-  return activeTab().view.scrollDOM;
-}
-
 // Wheel-zoom: attached to #editor (capture phase so it sees events from any tab's scroller)
 document.getElementById("editor")!.addEventListener(
   "wheel",
@@ -231,6 +242,9 @@ document.getElementById("editor")!.addEventListener(
 
 // Preview zoom: Ctrl+wheel + corner controls over the Typst preview pane.
 initPreviewZoom();
+
+// Preview click-to-jump: clicking rendered text jumps to the source.
+initPreviewInteractions({ onJumpToCode: jumpToCodeTarget });
 
 async function refreshTitle(): Promise<void> {
   await appWindow.setTitle(windowTitle(meta));
@@ -271,6 +285,46 @@ function showOnly(view: EditorView): void {
     if (t.view === view) t.view.dom.removeAttribute("hidden");
     else t.view.dom.setAttribute("hidden", "");
   }
+}
+
+// --- jumps (render <-> code) ----------------------------------------------
+
+function placeCursorAtByte(view: EditorView, byte: number): void {
+  const pos = utf8ToPos(getText(view), byte);
+  view.dispatch({ selection: { anchor: pos }, scrollIntoView: true });
+  flashLine(view, view.state.doc.lineAt(pos).number);
+  view.focus();
+}
+
+/** Preview click landed on a source position: put the cursor there. */
+function jumpToCodeTarget(t: JumpTarget): void {
+  if (t.file === null) {
+    placeCursorAtByte(activeTab().view, t.byte);
+    return;
+  }
+  const root = currentTypstProject().root;
+  if (!root) return; // import outside any resolvable root: silent no-op
+  const rel = t.file.replace(/^\/+/, "");
+  const abs = `${root}/${rel}`;
+  const open = runtime.find(
+    (tb) => tb.meta.path === abs || tb.meta.path?.endsWith(`/${rel}`),
+  );
+  if (open) {
+    switchToTab(open.id);
+    placeCursorAtByte(open.view, t.byte);
+    return;
+  }
+  void openPath(abs, true).then((tab) => {
+    if (tab) placeCursorAtByte(tab.view, t.byte);
+  });
+}
+
+/** Ctrl+J / menu: scroll the preview to the cursor's rendered position. */
+function jumpToPreviewFromCursor(): void {
+  if (!isPreviewVisible()) return;
+  if (docKind(meta) !== "typ") return;
+  const view = activeTab().view;
+  void jumpToPreview(posToUtf8(getText(view), view.state.selection.main.head));
 }
 
 function switchToTab(id: string): void {
@@ -370,11 +424,11 @@ async function doNew(): Promise<void> {
   appendAndActivate(createTab("", newDoc()));
 }
 
-async function openPath(path: string): Promise<void> {
+async function openPath(path: string, quiet = false): Promise<RuntimeTab | null> {
   const existing = findTabByPath(coll, path);
   if (existing) {
     switchToTab(existing.id);
-    return;
+    return runtime.find((t) => t.id === existing.id) ?? null;
   }
   try {
     const doc = await readFile(path);
@@ -385,8 +439,11 @@ async function openPath(path: string): Promise<void> {
       dirty: false,
     });
     appendAndActivate(tab);
+    return tab;
   } catch (e) {
-    showError(`Could not open file:\n${e}`);
+    // quiet: a jump into an unresolvable import is a silent no-op
+    if (!quiet) showError(`Could not open file:\n${e}`);
+    return null;
   }
 }
 
@@ -453,6 +510,7 @@ try {
       zoomIn: () => setZoom(settings.zoom + 10),
       zoomOut: () => setZoom(settings.zoom - 10),
       zoomReset: () => setZoom(100),
+      jumpToPreview: () => jumpToPreviewFromCursor(),
       chooseFont: () => openFontDialog(),
       togglePreview: (on) => {
         setPreviewVisible(on);
@@ -490,14 +548,6 @@ try {
 } catch (e) {
   console.error("menu setup failed:", e);
 }
-
-document.getElementById("editor")!.addEventListener(
-  "scroll",
-  () => {
-    if (isPreviewVisible()) syncPreviewScroll(activeScrollDom());
-  },
-  true, // capture: scrollers are nested inside #editor
-);
 
 void appWindow.onCloseRequested(async (event) => {
   event.preventDefault();
@@ -543,6 +593,9 @@ window.addEventListener("keydown", (e) => {
   } else if (key === "s") {
     e.preventDefault();
     void (e.shiftKey ? doSaveAs() : doSave());
+  } else if (key === "j") {
+    e.preventDefault();
+    jumpToPreviewFromCursor();
   }
 });
 

@@ -1,5 +1,14 @@
 import { renderMarkdown } from "./render";
-import { compileTypst, type PageSize, type TypstError, type TypstResult } from "./fileio";
+import {
+  compileTypst,
+  typstJumpFromClick,
+  typstJumpFromCursor,
+  type JumpTarget,
+  type PagePoint,
+  type PageSize,
+  type TypstError,
+  type TypstResult,
+} from "./fileio";
 import { parseCsv, sniffDelimiter } from "./csv";
 import { mountRichBlocks } from "./rich-blocks";
 import { resolveImages } from "./images";
@@ -146,6 +155,19 @@ function hideErrorBar(): void {
 
 // --- render paths ---------------------------------------------------------
 
+/**
+ * Replace the pane's content without losing the scroll position: the browser
+ * clamps a restored value to the new content's height on its own.
+ */
+function withScrollPreserved(fn: () => void): void {
+  const p = pane();
+  const top = p.scrollTop;
+  const left = p.scrollLeft;
+  fn();
+  p.scrollTop = top;
+  p.scrollLeft = left;
+}
+
 function applyTypstResult(result: TypstResult): void {
   if (result.errors.length > 0) {
     showErrorBar(result.errors);
@@ -154,12 +176,14 @@ function applyTypstResult(result: TypstResult): void {
   hideErrorBar();
   const p = pane();
   p.classList.add("typst-preview"); // scopes the flex layout to typst renders
-  p.innerHTML = `<div class="typst-doc">${result.pages
-    .map((svg) => `<div class="typst-page">${svg}</div>`)
-    .join("")}</div>`;
-  lastRender = { gen: result.gen, pageSizes: result.page_sizes };
-  ensureZoomBar(p);
-  refreshZoomUI();
+  withScrollPreserved(() => {
+    p.innerHTML = `<div class="typst-doc">${result.pages
+      .map((svg) => `<div class="typst-page">${svg}</div>`)
+      .join("")}</div>`;
+    lastRender = { gen: result.gen, pageSizes: result.page_sizes };
+    ensureZoomBar(p);
+    refreshZoomUI();
+  });
 }
 
 // --- typst preview zoom ----------------------------------------------------
@@ -274,31 +298,47 @@ export function initPreviewZoom(): void {
   }
 }
 
-async function renderTypstNow(text: string): Promise<void> {
+async function renderTypstNow(
+  text: string,
+  origin: "edit" | "other" = "other",
+  cursorByte: number | null = null,
+): Promise<void> {
   const token = ++renderToken;
   const proj = typstProjectProvider?.() ?? null;
   lastCompileRoot = proj?.root ?? null;
   const result = await compileTypst(...typstCompileArgs(text, proj));
   if (!pickRender(token, renderToken)) return; // stale; a newer render is in flight
   applyTypstResult(result);
+  // edit-follow: only after a clean render (an error keeps the last-good pane)
+  if (origin === "edit" && cursorByte !== null && result.errors.length === 0) {
+    await ensureEditVisible(cursorByte, result.gen);
+  }
 }
 
-export function renderPreviewNow(text: string): void {
+export function renderPreviewNow(
+  text: string,
+  origin: "edit" | "other" = "other",
+  cursorByte: number | null = null,
+): void {
   if (!visible) return;
   // markdown/CSV keep the pane's normal block layout
   if (previewKind !== "typ") pane().classList.remove("typst-preview");
   if (previewKind === "csv") {
     hideErrorBar();
-    pane().innerHTML = renderCsvTable(text);
+    withScrollPreserved(() => {
+      pane().innerHTML = renderCsvTable(text);
+    });
     return;
   }
   if (previewKind === "typ") {
-    void renderTypstNow(text); // fire-and-forget; race-guarded internally
+    void renderTypstNow(text, origin, cursorByte); // fire-and-forget; race-guarded internally
     return;
   }
   // hide any typ error bar from the previous tab — sync md render doesn't go through applyTypstResult
   hideErrorBar();
-  pane().innerHTML = renderMarkdown(text);
+  withScrollPreserved(() => {
+    pane().innerHTML = renderMarkdown(text);
+  });
   resolveImages(pane(), previewBaseDir);
   void mountRichBlocks(pane()); // fire-and-forget; guards detached nodes itself
 }
@@ -306,20 +346,131 @@ export function renderPreviewNow(text: string): void {
 const updatePreviewMd = debounce(renderPreviewNow, 150);
 const updatePreviewTyp = debounce(renderPreviewNow, 400);
 
-export function updatePreview(text: string): void {
-  if (previewKind === "typ") updatePreviewTyp(text);
+export function updatePreview(
+  text: string,
+  origin: "edit" | "other" = "other",
+  cursorByte: number | null = null,
+): void {
+  if (previewKind === "typ") updatePreviewTyp(text, origin, cursorByte);
   else updatePreviewMd(text);
 }
 
-export function syncPreviewScroll(scroller: HTMLElement): void {
-  // ponytail: proportional scroll sync; upgrade to heading-anchor mapping if drift annoys
+// --- jumps (render <-> code) ----------------------------------------------
+
+let jumpHandler: ((t: JumpTarget) => void) | null = null;
+
+/** Wire the preview's click-to-jump handler (called once at startup). */
+export function initPreviewInteractions(opts: { onJumpToCode: (t: JumpTarget) => void }): void {
+  jumpHandler = opts.onJumpToCode;
+  pane().addEventListener("click", onPreviewClick);
+}
+
+function onPreviewClick(e: MouseEvent): void {
   const p = pane();
-  const max = scroller.scrollHeight - scroller.clientHeight;
-  if (max <= 0) return;
-  const ratio = scroller.scrollTop / max;
-  const previewMax = p.scrollHeight - p.clientHeight;
-  if (previewMax <= 0) return;
-  p.scrollTop = ratio * previewMax;
+  if (p.hidden || !lastRender) return;
+  const target = e.target as HTMLElement;
+  if (target.closest("#preview-error") || target.closest(".typst-zoom")) return;
+  const pageEl = target.closest(".typst-page") as HTMLElement | null;
+  if (!pageEl) return;
+  const pages = Array.from(p.querySelectorAll<HTMLElement>(".typst-page"));
+  const idx = pages.indexOf(pageEl);
+  const svg = pageEl.querySelector("svg");
+  if (idx < 0 || idx >= lastRender.pageSizes.length || !svg) return;
+  const rect = svg.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return;
+  const size = lastRender.pageSizes[idx]!;
+  // ratio math: zoom-mechanism agnostic (pt in, pt out)
+  const x = ((e.clientX - rect.left) / rect.width) * size.width;
+  const y = ((e.clientY - rect.top) / rect.height) * size.height;
+  const gen = lastRender.gen;
+  typstJumpFromClick(gen, idx + 1, x, y)
+    .then((t) => {
+      if (t && jumpHandler && lastRender?.gen === gen) jumpHandler(t);
+    })
+    .catch(() => {});
+}
+
+/** Code -> render: scroll the preview to the rendered position of `byte`. */
+export async function jumpToPreview(byte: number): Promise<void> {
+  const gen = lastRender?.gen;
+  if (gen === undefined) return;
+  try {
+    const pts = await typstJumpFromCursor(gen, byte);
+    if (!pts.length || lastRender?.gen !== gen) return;
+    const p = pts[0]!;
+    flashPreviewMarker(p.page - 1, p.x, p.y, "center");
+  } catch {
+    /* no-op */
+  }
+}
+
+/** Place an outline marker at a rendered position; used by both jump directions. */
+export function flashPreviewMarker(
+  pageIdx: number,
+  xPt: number,
+  yPt: number,
+  mode: "center" | "nearest",
+): void {
+  const p = pane();
+  if (!lastRender) return;
+  const pages = p.querySelectorAll<HTMLElement>(".typst-page");
+  const pageEl = pages[pageIdx];
+  const size = lastRender.pageSizes[pageIdx];
+  const svg = pageEl?.querySelector("svg") as SVGSVGElement | null;
+  if (!pageEl || !size || !svg) return;
+  // local (unzoomed) coordinates: ratio against the svg's layout box
+  const marker = document.createElement("div");
+  marker.className = "typst-jump-marker";
+  marker.style.left = `${(xPt / size.width) * svg.clientWidth}px`;
+  marker.style.top = `${(yPt / size.height) * svg.clientHeight}px`;
+  pageEl.appendChild(marker);
+  marker.scrollIntoView?.({ block: mode, inline: "center" });
+  setTimeout(() => marker.remove(), 600);
+}
+
+/** After an edit: keep the cursor's rendered position visible, else scroll to it. */
+async function ensureEditVisible(byte: number, gen: number): Promise<void> {
+  const p = pane();
+  if (p.hidden) return;
+  let pts: PagePoint[];
+  try {
+    pts = await typstJumpFromCursor(gen, byte);
+  } catch {
+    return;
+  }
+  if (!pts.length || lastRender?.gen !== gen) return;
+  const pt = pts[0]!;
+  const pages = p.querySelectorAll<HTMLElement>(".typst-page");
+  const pageEl = pages[pt.page - 1];
+  const size = lastRender.pageSizes[pt.page - 1];
+  const svg = pageEl?.querySelector("svg") as SVGSVGElement | null;
+  if (!pageEl || !size || !svg) return;
+  const marker = document.createElement("div");
+  marker.className = "typst-jump-marker";
+  marker.style.left = `${(pt.x / size.width) * svg.clientWidth}px`;
+  marker.style.top = `${(pt.y / size.height) * svg.clientHeight}px`;
+  pageEl.appendChild(marker);
+  const paneRect = p.getBoundingClientRect();
+  const mRect = marker.getBoundingClientRect();
+  const visible = mRect.top >= paneRect.top && mRect.bottom <= paneRect.bottom;
+  if (!visible) {
+    marker.scrollIntoView?.({ block: "nearest" });
+    setTimeout(() => marker.remove(), 600);
+  } else {
+    marker.remove();
+  }
+}
+
+// --- test seams (production behavior unchanged) ---------------------------
+
+export const applyTypstResultForTest = applyTypstResult;
+
+/** Test seam: runs the real typst render entry point (compile invoke mocked by the test). */
+export async function renderTypstForTest(
+  origin: "edit" | "other",
+  cursorByte: number | null,
+): Promise<void> {
+  await renderTypstNow("", origin, cursorByte);
 }
 
 // --- csv table render -----------------------------------------------------

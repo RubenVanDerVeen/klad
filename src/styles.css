@@ -470,3 +470,29 @@ body.pane-resizing { cursor: col-resize; user-select: none; }
   opacity: 0.8;
 }
 
+/* Jumps: source line flash + preview marker */
+.cm-flash-line {
+  animation: cm-flash-fade 0.8s ease-out;
+}
+
+@keyframes cm-flash-fade {
+  from { background: rgba(213, 57, 72, 0.18); }
+  to { background: transparent; }
+}
+
+.typst-jump-marker {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border: 2px solid #d73948;
+  border-radius: 3px;
+  pointer-events: none;
+  animation: typst-marker-fade 0.6s ease-out;
+}
+
+@keyframes typst-marker-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+

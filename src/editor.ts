@@ -1,7 +1,7 @@
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { gotoLine, openSearchPanel, search, searchKeymap } from "@codemirror/search";
-import { Annotation, Compartment, EditorState, Extension } from "@codemirror/state";
-import { EditorView, keymap, lineNumbers } from "@codemirror/view";
+import { Annotation, Compartment, EditorState, Extension, StateEffect, StateField } from "@codemirror/state";
+import { Decoration, DecorationSet, EditorView, keymap, lineNumbers } from "@codemirror/view";
 import { LanguageSupport, syntaxHighlighting } from "@codemirror/language";
 import { markdown } from "@codemirror/lang-markdown";
 import { typst_lezer } from "codemirror-lang-typst/lezer";
@@ -41,6 +41,35 @@ export function setLanguage(view: EditorView, kind: DocKind): void {
 // Marks transactions produced by setText so the dirty listener can ignore them.
 const programmatic = Annotation.define<boolean>();
 
+// --- line flash (render->code jumps) ---------------------------------------
+
+const flashEffect = StateEffect.define<{ line: number; on: boolean }>();
+
+export const flashField = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(value, tr) {
+    for (const e of tr.effects) {
+      if (!e.is(flashEffect)) continue;
+      if (!e.value.on) {
+        value = Decoration.none;
+        continue;
+      }
+      const n = Math.min(Math.max(1, e.value.line), tr.state.doc.lines);
+      value = Decoration.set([
+        Decoration.line({ class: "cm-flash-line" }).range(tr.state.doc.line(n).from),
+      ]);
+    }
+    return value;
+  },
+  provide: (f) => EditorView.decorations.from(f),
+});
+
+/** Briefly highlight a line (used by render->code jumps). */
+export function flashLine(view: EditorView, line: number): void {
+  view.dispatch({ effects: flashEffect.of({ line, on: true }) });
+  setTimeout(() => view.dispatch({ effects: flashEffect.of({ line, on: false }) }), 800);
+}
+
 export function createEditor(
   parent: HTMLElement,
   onDocChanged: () => void,
@@ -63,6 +92,7 @@ export function createEditor(
         keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap]),
         wrapCompartment.of(initialWrap ? EditorView.lineWrapping : []),
         langCompartment.of(languageExtension(kind)),
+        flashField,
         EditorView.updateListener.of((u) => {
           if (u.docChanged) {
             const isProgrammatic = u.transactions.some(
