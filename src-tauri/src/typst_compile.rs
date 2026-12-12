@@ -29,10 +29,12 @@
 use serde::Serialize;
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 use typst::diag::{FileError, SourceDiagnostic};
 use typst::foundations::Bytes;
+use typst::introspection::PagedPosition;
+use typst::layout::{Abs, Point};
 use typst::syntax::{RootedPath, Source, VirtualPath, VirtualRoot};
 use typst::text::{Font, FontBook};
 use typst::utils::LazyHash;
@@ -51,6 +53,66 @@ pub struct TypstError {
 pub struct TypstResult {
     pub pages: Vec<String>,
     pub errors: Vec<TypstError>,
+    /// Generation of the cached compile this result came from; `0` on error.
+    pub gen: u64,
+    /// Per-page size in typst pt.
+    pub page_sizes: Vec<PageSize>,
+}
+
+/// Page dimensions in typst pt.
+#[derive(Debug, Clone, Serialize)]
+pub struct PageSize {
+    pub width: f64,
+    pub height: f64,
+}
+
+/// Jump destination: `file: None` = the main entry (the active tab).
+#[derive(Debug, Clone, Serialize)]
+pub struct JumpTarget {
+    pub file: Option<String>,
+    pub byte: usize,
+}
+
+/// Rendered position of a source offset; `page` is 1-based, `x`/`y` are pt.
+#[derive(Debug, Clone, Serialize)]
+pub struct PagePoint {
+    pub page: usize,
+    pub x: f64,
+    pub y: f64,
+}
+
+/// The last successful compile, kept for jump queries.
+#[derive(Default)]
+pub struct PreviewCache {
+    inner: Mutex<Option<CachedCompile>>,
+}
+
+struct CachedCompile {
+    gen: u64,
+    world: SingleFileWorld,
+    doc: typst_layout::PagedDocument,
+}
+
+impl PreviewCache {
+    /// Store the latest successful compile; returns its generation.
+    fn store(&self, world: SingleFileWorld, doc: typst_layout::PagedDocument) -> u64 {
+        let mut guard = self.inner.lock().expect("preview cache poisoned");
+        let gen = guard.as_ref().map_or(1, |c| c.gen + 1);
+        *guard = Some(CachedCompile { gen, world, doc });
+        gen
+    }
+
+    #[cfg(test)]
+    fn peek_for_test(&self) -> std::sync::MutexGuard<'_, Option<CachedCompile>> {
+        self.inner.lock().expect("preview cache poisoned")
+    }
+}
+
+/// `tauri::State` requires `Send + Sync + 'static`; check it at compile time.
+#[allow(dead_code)]
+fn _assert_preview_cache_is_send_sync() {
+    fn is_send_sync<T: Send + Sync>() {}
+    is_send_sync::<PreviewCache>();
 }
 
 /// v1 World with an optional workspace overlay: source from the editor
@@ -224,6 +286,12 @@ impl World for SingleFileWorld {
     }
 }
 
+impl typst_ide::IdeWorld for SingleFileWorld {
+    fn upcast(&self) -> &dyn World {
+        self
+    }
+}
+
 /// Forward-slash relpath of `path` under `root`, or `None` when outside (or
 /// equal to root). Accepts both `/` and `\` separators in inputs.
 fn rel_path_under(root: &str, path: &str) -> Option<String> {
@@ -257,6 +325,42 @@ fn format_diag(world: &SingleFileWorld, d: &SourceDiagnostic) -> TypstError {
 #[tauri::command(async)]
 #[allow(dead_code)] // Tauri generates a parallel command wrapper; this symbol is reachable only via invoke_handler
 pub fn compile_typst(
+    state: tauri::State<'_, PreviewCache>,
+    text: String,
+    path: Option<String>,
+    root: Option<String>,
+    overrides: HashMap<String, String>,
+) -> Result<TypstResult, String> {
+    compile_impl(&state, text, path, root, overrides)
+}
+
+/// Resolve a click on a rendered page to a source position.
+#[tauri::command(async)]
+#[allow(dead_code)] // Tauri generates a parallel command wrapper; this symbol is reachable only via invoke_handler
+pub fn typst_jump_from_click(
+    state: tauri::State<'_, PreviewCache>,
+    gen: u64,
+    page: usize,
+    x: f64,
+    y: f64,
+) -> Result<Option<JumpTarget>, String> {
+    Ok(jump_from_click_impl(&state, gen, page, x, y))
+}
+
+/// Resolve a source offset to its rendered position(s).
+#[tauri::command(async)]
+#[allow(dead_code)] // Tauri generates a parallel command wrapper; this symbol is reachable only via invoke_handler
+pub fn typst_jump_from_cursor(
+    state: tauri::State<'_, PreviewCache>,
+    gen: u64,
+    byte: usize,
+) -> Result<Vec<PagePoint>, String> {
+    Ok(jump_from_cursor_impl(&state, gen, byte))
+}
+
+/// Compile `text` and remember the result in `cache` for jump queries.
+pub fn compile_impl(
+    cache: &PreviewCache,
     text: String,
     path: Option<String>,
     root: Option<String>,
@@ -275,11 +379,71 @@ pub fn compile_typst(
                 overrides,
                 packages,
             );
-            return compile_with_world(&world);
+            return compile_with_world(cache, world);
         }
     }
     let world = SingleFileWorld::detached(text, packages);
-    compile_with_world(&world)
+    compile_with_world(cache, world)
+}
+
+/// Click on a rendered page -> source position. `None` when the generation is
+/// stale or the click hits nothing.
+pub fn jump_from_click_impl(
+    cache: &PreviewCache,
+    gen: u64,
+    page: usize,
+    x: f64,
+    y: f64,
+) -> Option<JumpTarget> {
+    let guard = cache.inner.lock().ok()?;
+    let cached = guard.as_ref()?;
+    if cached.gen != gen {
+        return None;
+    }
+    let pos = PagedPosition {
+        page: std::num::NonZeroUsize::new(page)?,
+        point: Point::new(Abs::pt(x), Abs::pt(y)),
+    };
+    match typst_ide::jump_from_click(&cached.world, &cached.doc, &pos)? {
+        typst_ide::Jump::File(id, byte) => {
+            // `file: None` when the click maps into the main entry; otherwise
+            // the import's vpath, resolved like `format_diag` resolves error
+            // files.
+            let file = if id == cached.world.main() {
+                None
+            } else {
+                Some(id.vpath().get_without_slash().to_string())
+            };
+            Some(JumpTarget { file, byte })
+        }
+        // Jump::Url / Jump::Position: no-op in v1.
+        _ => None,
+    }
+}
+
+/// Source offset -> rendered position(s). Empty when the generation is stale
+/// or the offset is not rendered.
+pub fn jump_from_cursor_impl(cache: &PreviewCache, gen: u64, byte: usize) -> Vec<PagePoint> {
+    let Ok(guard) = cache.inner.lock() else {
+        return vec![];
+    };
+    let Some(cached) = guard.as_ref() else {
+        return vec![];
+    };
+    if cached.gen != gen {
+        return vec![];
+    }
+    let Ok(source) = cached.world.source(cached.world.main()) else {
+        return vec![];
+    };
+    typst_ide::jump_from_cursor(&cached.doc, &source, byte)
+        .into_iter()
+        .map(|p| PagePoint {
+            page: p.page.get(),
+            x: p.point.x.to_pt(),
+            y: p.point.y.to_pt(),
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -288,29 +452,46 @@ fn compile_with_packages(
     packages: SystemPackages,
 ) -> Result<TypstResult, String> {
     let world = SingleFileWorld::detached(text, packages);
-    compile_with_world(&world)
+    compile_with_world(&PreviewCache::default(), world)
 }
 
-fn compile_with_world(world: &SingleFileWorld) -> Result<TypstResult, String> {
-    let warned = typst::compile::<typst_layout::PagedDocument>(world);
+fn compile_with_world(
+    cache: &PreviewCache,
+    world: SingleFileWorld,
+) -> Result<TypstResult, String> {
+    let warned = typst::compile::<typst_layout::PagedDocument>(&world);
     // Warnings are out-of-band; v1 banner shows errors only. Surfacing
     // warnings can land in a later polish slice.
     let _ = warned.warnings;
     match warned.output {
         Ok(document) => {
             let opts = typst_svg::SvgOptions::default();
-            let pages = document
-                .pages()
-                .iter()
-                .map(|page| typst_svg::svg(page, &opts))
-                .collect();
-            Ok(TypstResult { pages, errors: vec![] })
+            let mut pages = Vec::new();
+            let mut page_sizes = Vec::new();
+            for page in document.pages() {
+                pages.push(typst_svg::svg(page, &opts));
+                page_sizes.push(PageSize {
+                    width: page.frame.width().to_pt(),
+                    height: page.frame.height().to_pt(),
+                });
+            }
+            // Only a successful compile updates the cache; the last good
+            // compile survives a broken one.
+            let gen = cache.store(world, document);
+            Ok(TypstResult {
+                pages,
+                errors: vec![],
+                gen,
+                page_sizes,
+            })
         }
         Err(diags) => {
-            let errors = diags.iter().map(|d| format_diag(world, d)).collect();
+            let errors = diags.iter().map(|d| format_diag(&world, d)).collect();
             Ok(TypstResult {
                 pages: vec![],
                 errors,
+                gen: 0,
+                page_sizes: vec![],
             })
         }
     }
@@ -406,7 +587,8 @@ mod tests {
         root: Option<&str>,
         overrides: HashMap<String, String>,
     ) -> TypstResult {
-        compile_typst(
+        compile_impl(
+            &PreviewCache::default(),
             text.to_string(),
             path.map(String::from),
             root.map(String::from),
@@ -462,8 +644,14 @@ mod tests {
     #[test]
     fn returns_errors_for_broken_doc() {
         // malformed: width takes a value, not empty
-        let r =
-            compile_typst("#set page(width: )".into(), None, None, HashMap::new()).unwrap();
+        let r = compile_impl(
+            &PreviewCache::default(),
+            "#set page(width: )".into(),
+            None,
+            None,
+            HashMap::new(),
+        )
+        .unwrap();
         assert!(r.pages.is_empty(), "expected no pages on compile error");
         assert!(!r.errors.is_empty(), "expected at least one error");
     }
@@ -559,6 +747,103 @@ mod tests {
         std::fs::remove_dir_all(&root).ok();
         std::fs::remove_dir_all(&elsewhere).ok();
         assert!(!result.errors.is_empty(), "entry outside root must behave as detached");
+    }
+
+    /// Compile detached text through the cached compile path.
+    fn compile_for_test(cache: &PreviewCache, text: &str) -> TypstResult {
+        compile_impl(cache, text.to_string(), None, None, HashMap::new()).unwrap()
+    }
+
+    #[test]
+    fn jump_cursor_then_click_round_trips() {
+        let cache = PreviewCache::default();
+        let text = "Hello _world_ end";
+        let result = compile_for_test(&cache, text);
+        assert!(result.errors.is_empty(), "{:?}", result.errors);
+        assert_eq!(result.page_sizes.len(), 1);
+        assert!(
+            result.page_sizes[0].width > 500.0 && result.page_sizes[0].width < 700.0,
+            "A4 pt"
+        );
+
+        let byte = text.find("world").unwrap();
+        let pts = jump_from_cursor_impl(&cache, result.gen, byte);
+        assert!(!pts.is_empty());
+        assert_eq!(pts[0].page, 1);
+        assert!(pts[0].y > 0.0);
+
+        let target = jump_from_click_impl(&cache, result.gen, pts[0].page, pts[0].x, pts[0].y)
+            .expect("click at the cursor's rendered position resolves");
+        assert!(target.file.is_none(), "main file -> None");
+        assert!(
+            target.byte >= byte && target.byte < byte + "world".len(),
+            "byte {} within world range",
+            target.byte
+        );
+    }
+
+    #[test]
+    fn jump_stale_gen_is_noop() {
+        let cache = PreviewCache::default();
+        let result = compile_for_test(&cache, "Hello");
+        assert!(jump_from_click_impl(&cache, result.gen + 999, 1, 100.0, 100.0).is_none());
+        assert!(jump_from_cursor_impl(&cache, result.gen + 999, 0).is_empty());
+    }
+
+    #[test]
+    fn jump_cursor_on_second_page() {
+        let cache = PreviewCache::default();
+        let text = "First\n#pagebreak()\nSecond";
+        let result = compile_for_test(&cache, text);
+        assert_eq!(result.page_sizes.len(), 2);
+        let byte = text.find("Second").unwrap();
+        let pts = jump_from_cursor_impl(&cache, result.gen, byte);
+        assert!(!pts.is_empty());
+        assert_eq!(pts[0].page, 2);
+    }
+
+    #[test]
+    fn jump_click_in_imported_file() {
+        let root = fixture_dir("ws_jump_import");
+        write_file(&root, "child.typ", "importedword");
+        write_file(&root, "main.typ", "#include \"child.typ\"");
+        let cache = PreviewCache::default();
+        let result = compile_impl(
+            &cache,
+            "#include \"child.typ\"".to_string(),
+            Some(root.join("main.typ").to_string_lossy().into_owned()),
+            Some(root.to_string_lossy().into_owned()),
+            HashMap::new(),
+        )
+        .unwrap();
+        assert!(result.errors.is_empty(), "errors: {:?}", result.errors);
+
+        // The child's own FileId, built the way the world builder builds it.
+        let byte = "importedword".len() / 2;
+        let child_id = RootedPath::new(
+            VirtualRoot::Project,
+            VirtualPath::new("child.typ").unwrap(),
+        )
+        .intern();
+        // Scope the cache lock: the click impl locks it again (std Mutex is
+        // not reentrant).
+        let (page, x, y) = {
+            let guard = cache.peek_for_test();
+            let cached = guard.as_ref().unwrap();
+            let child_source = cached.world.source(child_id).unwrap();
+            let pts = typst_ide::jump_from_cursor(&cached.doc, &child_source, byte);
+            assert!(!pts.is_empty());
+            (
+                pts[0].page.get(),
+                pts[0].point.x.to_pt(),
+                pts[0].point.y.to_pt(),
+            )
+        };
+
+        let target = jump_from_click_impl(&cache, result.gen, page, x, y)
+            .expect("click resolves inside import");
+        assert!(target.file.unwrap().ends_with("child.typ"));
+        std::fs::remove_dir_all(&root).ok();
     }
 
     #[test]

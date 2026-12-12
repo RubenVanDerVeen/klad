@@ -29,12 +29,15 @@ fn main() {
             }
         }))
         .plugin(tauri_plugin_dialog::init())
+        .manage(typst_compile::PreviewCache::default())
         .invoke_handler(tauri::generate_handler![
             fs_cmds::read_file,
             fs_cmds::save_file,
             fs_cmds::list_dir,
             fs_cmds::get_startup_file,
-            typst_compile::compile_typst
+            typst_compile::compile_typst,
+            typst_compile::typst_jump_from_click,
+            typst_compile::typst_jump_from_cursor
         ])
         .run(tauri::generate_context!())
         .expect("error while running Klad");
