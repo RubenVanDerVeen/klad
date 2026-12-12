@@ -1,8 +1,9 @@
 import { renderMarkdown } from "./render";
-import { compileTypst, type TypstError, type TypstResult } from "./fileio";
+import { compileTypst, type PageSize, type TypstError, type TypstResult } from "./fileio";
 import { parseCsv, sniffDelimiter } from "./csv";
 import { mountRichBlocks } from "./rich-blocks";
 import { resolveImages } from "./images";
+import { loadSettings, saveSettings } from "./settings";
 
 export function debounce<T extends unknown[]>(
   fn: (...args: T) => void,
@@ -151,7 +152,126 @@ function applyTypstResult(result: TypstResult): void {
     return; // keep last-good pane contents
   }
   hideErrorBar();
-  pane().innerHTML = result.pages.map((svg) => `<div class="typst-page">${svg}</div>`).join("");
+  const p = pane();
+  p.classList.add("typst-preview"); // scopes the flex layout to typst renders
+  p.innerHTML = `<div class="typst-doc">${result.pages
+    .map((svg) => `<div class="typst-page">${svg}</div>`)
+    .join("")}</div>`;
+  lastRender = { gen: result.gen, pageSizes: result.page_sizes };
+  ensureZoomBar(p);
+  refreshZoomUI();
+}
+
+// --- typst preview zoom ----------------------------------------------------
+
+const PT_TO_PX = 96 / 72;
+
+// 0 = fit width; else an explicit percent (10..500).
+let previewZoom = 0;
+
+// Last successful typst render; gen is consumed by the jump path.
+let lastRender: { gen: number; pageSizes: PageSize[] } | null = null;
+
+let zoomBarEl: HTMLElement | null = null;
+
+export function clampZoomPercent(z: number): number {
+  return Math.min(500, Math.max(10, Math.round(z)));
+}
+
+export function computeFitScale(paneWidth: number, pageSizes: { width: number }[]): number {
+  if (!pageSizes.length || paneWidth <= 32) return 100;
+  const maxPx = Math.max(...pageSizes.map((p) => p.width)) * PT_TO_PX;
+  // unrounded: the fit scale tracks the pane width exactly, rounding is for explicit zoom
+  return Math.min(500, Math.max(10, ((paneWidth - 32) / maxPx) * 100));
+}
+
+function effectiveZoomPercent(): number {
+  if (previewZoom !== 0) return previewZoom;
+  return computeFitScale(pane().clientWidth, lastRender?.pageSizes ?? []);
+}
+
+function applyZoom(docEl: HTMLElement): void {
+  docEl.style.setProperty("zoom", String(effectiveZoomPercent() / 100));
+}
+
+function persistPreviewZoom(z: number): void {
+  const s = loadSettings(); // fresh parse: don't clobber the other settings
+  s.previewZoom = z;
+  saveSettings(s);
+}
+
+function setPreviewZoom(z: number): void {
+  // 0 means "fit width" and must survive the 10..500 clamp
+  previewZoom = z === 0 ? 0 : clampZoomPercent(z);
+  persistPreviewZoom(previewZoom);
+  refreshZoomUI();
+}
+
+function nudgePreviewZoom(delta: number): void {
+  setPreviewZoom(effectiveZoomPercent() + delta);
+}
+
+function onPreviewWheel(e: WheelEvent): void {
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  nudgePreviewZoom(e.deltaY < 0 ? 10 : -10);
+}
+
+function zoomLabel(): string {
+  return previewZoom === 0 ? "Fit" : `${previewZoom}%`;
+}
+
+function buildZoomBar(): HTMLElement {
+  const bar = document.createElement("div");
+  bar.className = "typst-zoom";
+  const mk = (text: string, onClick: () => void): HTMLButtonElement => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = text;
+    b.addEventListener("click", (ev) => {
+      ev.stopPropagation(); // a control click is never a jump click
+      onClick();
+    });
+    return b;
+  };
+  const label = document.createElement("span");
+  label.className = "typst-zoom-label";
+  bar.append(
+    mk("−", () => nudgePreviewZoom(-10)),
+    label,
+    mk("+", () => nudgePreviewZoom(10)),
+    mk("Fit", () => setPreviewZoom(0)),
+  );
+  return bar;
+}
+
+function ensureZoomBar(pane: HTMLElement): HTMLElement {
+  if (zoomBarEl?.isConnected) return zoomBarEl;
+  zoomBarEl = buildZoomBar();
+  pane.appendChild(zoomBarEl);
+  refreshZoomUI();
+  return zoomBarEl;
+}
+
+function refreshZoomUI(): void {
+  const label = zoomBarEl?.querySelector<HTMLElement>(".typst-zoom-label");
+  if (label) label.textContent = zoomLabel();
+  const docEl = pane().querySelector<HTMLElement>(".typst-doc");
+  if (docEl) applyZoom(docEl);
+}
+
+export function initPreviewZoom(): void {
+  const p = pane();
+  previewZoom = loadSettings().previewZoom;
+  p.addEventListener("wheel", onPreviewWheel, { capture: true, passive: false });
+  if (typeof ResizeObserver !== "undefined") {
+    // the pane observer also covers window resizes and splitter drags;
+    // observe() roots the observer, no module-level handle needed
+    const observer = new ResizeObserver(() => {
+      if (previewZoom === 0) refreshZoomUI();
+    });
+    observer.observe(p);
+  }
 }
 
 async function renderTypstNow(text: string): Promise<void> {
@@ -165,6 +285,8 @@ async function renderTypstNow(text: string): Promise<void> {
 
 export function renderPreviewNow(text: string): void {
   if (!visible) return;
+  // markdown/CSV keep the pane's normal block layout
+  if (previewKind !== "typ") pane().classList.remove("typst-preview");
   if (previewKind === "csv") {
     hideErrorBar();
     pane().innerHTML = renderCsvTable(text);

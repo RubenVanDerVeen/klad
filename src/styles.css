@@ -408,3 +408,65 @@ body.pane-resizing { cursor: col-resize; user-select: none; }
 .tree-error { opacity: 0.6; font-style: italic; cursor: default; }
 .tree-error:hover { background: none; }
 
+/* Typst preview: pages wrapper, page look, zoom bar */
+/* :not([hidden]) keeps #preview[hidden] { display: none } winning on a hidden pane */
+#preview.typst-preview:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+.typst-doc {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+}
+.typst-page {
+  position: relative; /* anchors the jump marker */
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+[data-theme="dark"] .typst-page {
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+.typst-zoom {
+  position: sticky;
+  bottom: 12px;
+  margin-left: auto;
+  margin-top: auto;
+  width: max-content;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  background: #ffffff;
+  border: 1px solid #d9d9de;
+  border-radius: 6px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+[data-theme="dark"] .typst-zoom {
+  background: #232327;
+  border-color: #33333a;
+}
+.typst-zoom button {
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  padding: 2px 8px;
+  cursor: pointer;
+  font: inherit;
+}
+.typst-zoom button:hover {
+  background: #efeff2;
+}
+[data-theme="dark"] .typst-zoom button:hover {
+  background: #33333a;
+}
+.typst-zoom-label {
+  min-width: 3.5em;
+  text-align: center;
+  align-self: center;
+  font-size: 0.85em;
+  opacity: 0.8;
+}
+

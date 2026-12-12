@@ -12,6 +12,7 @@ import { loadSession, saveSession, Session, toSession } from "./session";
 import { clampFontSize, clampZoom, loadSettings, saveSettings, Settings } from "./settings";
 import { initStatusBar, setCursor, setEncoding, setEol, setZoomDisplay } from "./statusbar";
 import {
+  initPreviewZoom,
   isPreviewVisible,
   renderPreviewNow,
   setPreviewBaseDir,
@@ -227,6 +228,9 @@ document.getElementById("editor")!.addEventListener(
   },
   { passive: false },
 );
+
+// Preview zoom: Ctrl+wheel + corner controls over the Typst preview pane.
+initPreviewZoom();
 
 async function refreshTitle(): Promise<void> {
   await appWindow.setTitle(windowTitle(meta));
