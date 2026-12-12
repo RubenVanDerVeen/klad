@@ -7,8 +7,16 @@ vi.mock("@tauri-apps/api/core", () => ({
 
 import { invoke } from "@tauri-apps/api/core";
 import { renderPreviewNow, setPreviewKind, setPreviewVisible } from "../preview";
+import type { TypstResult } from "../fileio";
 
 const invokeMock = vi.mocked(invoke);
+
+const result: TypstResult = {
+  pages: [],
+  errors: [],
+  gen: 1,
+  page_sizes: [{ width: 595, height: 842 }],
+};
 
 describe("typst error bar", () => {
   beforeEach(() => {
@@ -20,7 +28,7 @@ describe("typst error bar", () => {
 
   it("renders inside #preview with first error, count, and full-text title", async () => {
     invokeMock.mockResolvedValue({
-      pages: [],
+      ...result,
       errors: [
         { message: "unknown variable: x", line: 2, file: "main.typ" },
         { message: "second failure", line: 5, file: null },
@@ -42,7 +50,7 @@ describe("typst error bar", () => {
 
   it("omits the count badge for a single error", async () => {
     invokeMock.mockResolvedValue({
-      pages: [],
+      ...result,
       errors: [{ message: "boom", line: null, file: null }],
     });
     renderPreviewNow("#typst");
@@ -56,7 +64,7 @@ describe("typst error bar", () => {
 
   it("dismiss button hides the bar", async () => {
     invokeMock.mockResolvedValue({
-      pages: [],
+      ...result,
       errors: [{ message: "boom", line: null, file: null }],
     });
     renderPreviewNow("#typst");
@@ -71,14 +79,14 @@ describe("typst error bar", () => {
 
   it("hides the bar when a later compile succeeds", async () => {
     invokeMock.mockResolvedValueOnce({
-      pages: [],
+      ...result,
       errors: [{ message: "boom", line: null, file: null }],
     });
     renderPreviewNow("#typst");
     await vi.waitFor(() => {
       expect(document.querySelector("#preview > #preview-error")).not.toBeNull();
     });
-    invokeMock.mockResolvedValueOnce({ pages: ["<svg/>"], errors: [] });
+    invokeMock.mockResolvedValueOnce({ ...result, pages: ["<svg/>"] });
     renderPreviewNow("#typst fixed");
     await vi.waitFor(() => {
       // success wipes pane children, so the bar is gone from the DOM entirely
@@ -89,20 +97,20 @@ describe("typst error bar", () => {
 
   it("recreates the bar after pane content was replaced (innerHTML orphan)", async () => {
     invokeMock.mockResolvedValueOnce({
-      pages: [],
+      ...result,
       errors: [{ message: "boom", line: 1, file: null }],
     });
     renderPreviewNow("#typst");
     await vi.waitFor(() => {
       expect(document.querySelector("#preview > #preview-error")).not.toBeNull();
     });
-    invokeMock.mockResolvedValueOnce({ pages: ["<svg/>"], errors: [] });
+    invokeMock.mockResolvedValueOnce({ ...result, pages: ["<svg/>"] });
     renderPreviewNow("#typst ok"); // success wipes pane children incl. the bar
     await vi.waitFor(() => {
       expect(document.querySelector("#preview .typst-page")).not.toBeNull();
     });
     invokeMock.mockResolvedValueOnce({
-      pages: [],
+      ...result,
       errors: [{ message: "boom again", line: 1, file: null }],
     });
     renderPreviewNow("#typst broken");

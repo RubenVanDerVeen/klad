@@ -20,6 +20,7 @@ export interface MenuActions {
   zoomIn(): void;
   zoomOut(): void;
   zoomReset(): void;
+  jumpToPreview(): void;
   chooseFont(): void;
   togglePreview(on: boolean): void;
   toggleSidebar(on: boolean): void;
@@ -119,6 +120,7 @@ export async function setupMenu(
       await MenuItem.new({ id: "zoomIn", text: "Zoom In", accelerator: "CmdOrCtrl+=", action: actions.zoomIn }),
       await MenuItem.new({ id: "zoomOut", text: "Zoom Out", accelerator: "CmdOrCtrl+-", action: actions.zoomOut }),
       await MenuItem.new({ id: "zoomReset", text: "Restore Default Zoom", accelerator: "CmdOrCtrl+0", action: actions.zoomReset }),
+      await MenuItem.new({ id: "jumpToPreview", text: "Jump to Preview", accelerator: "CmdOrCtrl+J", action: actions.jumpToPreview }),
       await PredefinedMenuItem.new({ item: "Separator" }),
       themeItem,
       sidebarItem,

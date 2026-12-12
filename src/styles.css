@@ -8,6 +8,15 @@
   --hover-bg: #eaeaea;
   --code-bg: #f0f0f0;
   --heading-border: #e0e0e0;
+  /* Syntax token palette: light = typst.app (authoritative), dark = derived. */
+  --tok-keyword: #d73948;
+  --tok-string: #198810;
+  --tok-number: #b60157;
+  --tok-function: #4b69c6;
+  --tok-interpolated: #8b41b1;
+  --tok-escape: #1d6c76;
+  --tok-comment: #74747c;
+  --tok-mono: #6b6b6f;
   color-scheme: light;
 }
 
@@ -21,6 +30,14 @@
   --hover-bg: #2c313a;
   --code-bg: #2c313a;
   --heading-border: #3e4451;
+  --tok-keyword: #ef7079;
+  --tok-string: #57c785;
+  --tok-number: #e695c1;
+  --tok-function: #85a3f5;
+  --tok-interpolated: #b98ae0;
+  --tok-escape: #58c5d1;
+  --tok-comment: #8f8f99;
+  --tok-mono: #9a9aa0;
   color-scheme: dark;
 }
 
@@ -329,6 +346,19 @@ dialog {
 [data-theme="dark"] .cm-selectionBackground,
 [data-theme="dark"] .cm-content ::selection { background-color: #264f78; }
 
+/* Line-number gutter */
+#editor .cm-gutters {
+  border: none;
+  border-right: 1px solid #e6e6e9;
+  background-color: #fafafa;
+  color: #9a9aa0;
+}
+[data-theme="dark"] #editor .cm-gutters {
+  border-right: 1px solid #33333a;
+  background-color: #232327;
+  color: #5c5c64;
+}
+
 #preview table.frontmatter {
   font-size: 85%;
   color: var(--fg-muted);
@@ -377,4 +407,92 @@ body.pane-resizing { cursor: col-resize; user-select: none; }
 .tree-root { font-weight: 600; }
 .tree-error { opacity: 0.6; font-style: italic; cursor: default; }
 .tree-error:hover { background: none; }
+
+/* Typst preview: pages wrapper, page look, zoom bar */
+/* :not([hidden]) keeps #preview[hidden] { display: none } winning on a hidden pane */
+#preview.typst-preview:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+.typst-doc {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+}
+.typst-page {
+  position: relative; /* anchors the jump marker */
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+[data-theme="dark"] .typst-page {
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+.typst-zoom {
+  position: sticky;
+  bottom: 12px;
+  margin-left: auto;
+  margin-top: auto;
+  width: max-content;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  background: #ffffff;
+  border: 1px solid #d9d9de;
+  border-radius: 6px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+[data-theme="dark"] .typst-zoom {
+  background: #232327;
+  border-color: #33333a;
+}
+.typst-zoom button {
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  padding: 2px 8px;
+  cursor: pointer;
+  font: inherit;
+}
+.typst-zoom button:hover {
+  background: #efeff2;
+}
+[data-theme="dark"] .typst-zoom button:hover {
+  background: #33333a;
+}
+.typst-zoom-label {
+  min-width: 3.5em;
+  text-align: center;
+  align-self: center;
+  font-size: 0.85em;
+  opacity: 0.8;
+}
+
+/* Jumps: source line flash + preview marker */
+.cm-flash-line {
+  animation: cm-flash-fade 0.8s ease-out;
+}
+
+@keyframes cm-flash-fade {
+  from { background: rgba(213, 57, 72, 0.18); }
+  to { background: transparent; }
+}
+
+.typst-jump-marker {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border: 2px solid #d73948;
+  border-radius: 3px;
+  pointer-events: none;
+  animation: typst-marker-fade 0.6s ease-out;
+}
+
+@keyframes typst-marker-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
 

@@ -8,6 +8,19 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+### Added
+
+- Independent zoom for the Typst preview: Ctrl+wheel over the render plus corner
+  controls (−, %, +, Fit); defaults to fit-width and persists across restarts.
+- Click rendered Typst text to jump to the source line (with a brief line flash);
+  `View > Jump to Preview` (Ctrl+J) scrolls the render to the cursor's position.
+- The Typst preview keeps its own scroll position across recompiles and no longer
+  follows editor scrolling; after an edit the edited location is brought into
+  view. The Markdown preview no longer follows editor scrolling either.
+- Line numbers in the editor for all file types.
+- Syntax highlighting for Typst (typst.app palette) and Markdown source, in light
+  and dark themes.
+
 ## [0.9.0] - 2026-11-09
 
 ### Changed

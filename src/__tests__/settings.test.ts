@@ -45,3 +45,22 @@ describe("settings", () => {
     expect(roundTrip).toEqual(dark);
   });
 });
+
+describe("previewZoom setting", () => {
+  it("defaults to 0 (fit width)", () => {
+    expect(parseSettings("{}").previewZoom).toBe(0);
+  });
+
+  it("accepts explicit values", () => {
+    expect(parseSettings('{"previewZoom":130}').previewZoom).toBe(130);
+  });
+
+  it("clamps out-of-range values", () => {
+    expect(parseSettings('{"previewZoom":9999}').previewZoom).toBe(500);
+    expect(parseSettings('{"previewZoom":1}').previewZoom).toBe(10);
+  });
+
+  it("rejects non-numeric values", () => {
+    expect(parseSettings('{"previewZoom":"130"}').previewZoom).toBe(0);
+  });
+});

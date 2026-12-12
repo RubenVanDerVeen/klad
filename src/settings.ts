@@ -1,6 +1,7 @@
 export interface Settings {
   wrap: boolean;
   zoom: number;
+  previewZoom: number; // 0 = fit width; else 10..500 percent
   fontFamily: string;
   fontSize: number;
   theme: "light" | "dark";
@@ -9,6 +10,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   wrap: true,
   zoom: 100,
+  previewZoom: 0,
   fontFamily: "Consolas",
   fontSize: 14,
   theme: "light",
@@ -24,6 +26,13 @@ export function clampFontSize(n: number): number {
   return Math.min(72, Math.max(8, n));
 }
 
+// 0 = fit width (a valid value, not "unset"); everything else is a percent.
+function clampPreviewZoom(z: unknown): number {
+  const n = typeof z === "number" && Number.isFinite(z) ? z : 0;
+  if (n === 0) return 0;
+  return Math.min(500, Math.max(10, Math.round(n)));
+}
+
 export function parseSettings(raw: string | null): Settings {
   if (!raw) return { ...DEFAULT_SETTINGS };
   let data: unknown;
@@ -36,6 +45,7 @@ export function parseSettings(raw: string | null): Settings {
   const out = { ...DEFAULT_SETTINGS };
   if (typeof obj.wrap === "boolean") out.wrap = obj.wrap;
   if (typeof obj.zoom === "number") out.zoom = clampZoom(obj.zoom);
+  out.previewZoom = clampPreviewZoom(obj.previewZoom);
   if (typeof obj.fontFamily === "string") out.fontFamily = obj.fontFamily;
   if (typeof obj.fontSize === "number") out.fontSize = clampFontSize(obj.fontSize);
   if (obj.theme === "light" || obj.theme === "dark") out.theme = obj.theme;
