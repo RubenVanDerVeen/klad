@@ -8,3 +8,12 @@
 | 2026-09-30 | Workspace tree: open-on-click, lazy re-list, no watcher/CRUD | active | [2026-09-30-workspace-tree-scope-decision.md](2026-09-30-workspace-tree-scope-decision.md) |
 | 2026-10-06 | Panel resize/collapse: pointer-event splitters + localStorage, no library | active | [2026-10-06-panel-resize-collapse-decision.md](2026-10-06-panel-resize-collapse-decision.md) |
 | 2026-11-09 | Typst error bar: in-pane sticky bar, no wrapper column, no overlay | active | [2026-11-09-typst-error-bar-decision.md](2026-11-09-typst-error-bar-decision.md) |
+| 2026-12-12 | Typst preview zoom: CSS `zoom` on `.typst-doc`, fit-width default (0 = fit), persisted | active | [2026-12-12-typst-preview-zoom-css-zoom-decision.md](2026-12-12-typst-preview-zoom-css-zoom-decision.md) |
+| 2026-12-12 | IPC wire field `page_sizes` is snake_case, Rust serde verbatim | active | [2026-12-12-typst-wire-page-sizes-decision.md](2026-12-12-typst-wire-page-sizes-decision.md) |
+| 2026-12-12 | Preview cache keeps the last successful compile behind a generation counter | active | [2026-12-12-typst-preview-cache-generation-decision.md](2026-12-12-typst-preview-cache-generation-decision.md) |
+| 2026-12-12 | Preview pane DOM: `.typst-doc` nesting, TS-built chrome, `typst-preview` class scope | active | [2026-12-12-typst-preview-pane-dom-decision.md](2026-12-12-typst-preview-pane-dom-decision.md) |
+| 2026-12-12 | Previews keep their own scroll; no editor-to-preview sync | active | [2026-12-12-preview-scroll-decoupling-decision.md](2026-12-12-preview-scroll-decoupling-decision.md) |
+| 2026-12-12 | Editor languages: bare typst Lezer grammar, plain `markdown()`, `DocKind` vocabulary | active | [2026-12-12-editor-language-selection-decision.md](2026-12-12-editor-language-selection-decision.md) |
+| 2026-12-12 | Highlight palette: CSS variables, typst.app light, derived dark | active | [2026-12-12-highlight-palette-css-vars-decision.md](2026-12-12-highlight-palette-css-vars-decision.md) |
+| 2026-12-12 | Jump offsets are UTF-8 bytes across the IPC boundary | active | [2026-12-12-utf8-offsets-ipc-decision.md](2026-12-12-utf8-offsets-ipc-decision.md) |
+| 2026-12-12 | Jump into an imported file opens or switches to that tab | active | [2026-12-12-typst-import-jump-tab-decision.md](2026-12-12-typst-import-jump-tab-decision.md) |
