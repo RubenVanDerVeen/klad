@@ -10,7 +10,8 @@ Klad is a cross-platform Notepad replacement for Windows and Linux with live Mar
 - **Backend:** Rust 2021 in `src-tauri/`; Tauri commands are registered in `main.rs`.
 - **Encoding:** editor buffers are always LF-normalized; EOL conversion happens only during save.
 - **Labels:** encoding labels cross the Rust/TypeScript boundary verbatim.
-- **Preview:** Markdown uses `marked` + `dompurify`; Typst uses embedded compilation and SVG output; CSV renders a table via `src/csv.ts` (frontend parse, no IPC).
+- **Editor:** line numbers for every file type; Typst and Markdown syntax highlighting via `src/highlight.ts`.
+- **Preview:** Markdown uses `marked` + `dompurify`; Typst uses embedded compilation and SVG output; CSV renders a table via `src/csv.ts` (frontend parse, no IPC). The Typst preview keeps its own zoom (fit-width default) and scroll position, and jumps to the source on click or Ctrl+J.
 - **UI:** native DOM and `<dialog>`; do not introduce React or Svelte.
 - **Tests:** `npm test` and `cd src-tauri && cargo test`.
 
@@ -39,6 +40,8 @@ Klad is a cross-platform Notepad replacement for Windows and Linux with live Mar
 | Packaging | `src-tauri/` | Tauri configuration, ACL, bundle targets |
 | Tests | `src/__tests__/`, Rust inline tests | Frontend and backend verification |
 | Workspace | `src/workspace.ts`, `src/tree.ts` | Folder root state, sidebar file tree |
+| Highlighting | `src/highlight.ts` | Syntax highlight styles for Typst and Markdown |
+| Text positions | `src/textpos.ts` | UTF-16 (CodeMirror) to UTF-8 byte offset conversion |
 
 ## On-demand Context
 | File | Purpose |

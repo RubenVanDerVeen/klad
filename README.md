@@ -6,6 +6,7 @@ Simple cross-platform Notepad replacement (Windows + Linux) with live Markdown p
 
 - Classic Notepad workflow: one window, one file, instant startup
 - Find/replace, go-to-line, word wrap, zoom, font choice
+- Line numbers in the gutter for every file type, plus syntax highlighting for Typst and Markdown source
 - Encodings: UTF-8 (±BOM), UTF-16 LE/BE, legacy (windows-125x); CRLF/LF switching
 - Live split Markdown preview (GFM) for `.md` files - KaTeX math (`$...$` / `$$...$$`), Mermaid diagrams, interactive function plots (` ```plot `), two-column layouts (` ```columns `), image scaling (`{N%}`), relative image paths resolved against the open file, and YAML frontmatter rendered as a table
 - Live Typst preview (embedded `typst` compile, SVG per page) for `.typ`/`.typst` files - full package support (`@preview` download + local packages), see [Typst preview](#typst-preview)
@@ -13,6 +14,13 @@ Simple cross-platform Notepad replacement (Windows + Linux) with live Markdown p
 - Resizable sidebar and preview columns (drag the handles between panes, double-click to reset) and `View > Toggle Sidebar` to collapse the tree; widths persist across restarts
 - Live CSV table preview for `.csv` files (delimiter auto-detected, first row as header)
 - Opens anything Notepad opens: `.txt` `.md` `.log` `.ini` `.cfg` `.typ` `.typst` `.csv`
+
+## Editor
+
+- Line numbers in the gutter for every file type.
+- Syntax highlighting for Typst and Markdown source, in light and dark themes.
+  The Typst palette follows typst.app; the dark palette is derived from it,
+  since typst.app's dark colors are not public.
 
 ## Install
 
@@ -38,6 +46,32 @@ Opening a `.typ`/`.typst` file shows a live preview next to the editor: the
 embedded `typst` compiler runs as you type and renders one SVG per page.
 Compile errors appear on a slim bar atop the preview pane while the last good
 preview stays visible.
+
+### Zoom
+
+The Typst preview zooms on its own, independent of the editor zoom:
+
+- Ctrl+wheel over the render zooms in and out.
+- The corner controls are −, the current scale (a percentage, or `Fit`), +,
+  and `Fit`.
+- `Fit` is the default: the pages scale to the width of the preview pane and
+  re-fit when the pane is resized. The zoom level is kept across restarts.
+
+### Jump to source
+
+- Click rendered text to move the cursor to the matching source line; that line
+  flashes briefly.
+- Text that comes from an imported file jumps into that file: Klad opens it, or
+  switches to the tab that already has it open.
+- `Ctrl+J` (or `View > Jump to Preview`) scrolls the render to the position of
+  the cursor, where a marker flashes.
+
+### Scrolling
+
+The preview keeps its own scroll position: scrolling the editor does not move
+the preview, and recompiling keeps the preview where it was. After an edit, the
+edited location is brought into view. The Markdown preview no longer follows
+the editor's scroll position either.
 
 ### Packages
 
