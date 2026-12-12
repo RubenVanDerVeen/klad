@@ -244,8 +244,7 @@ impl World for SingleFileWorld {
             return Ok(Source::new(id, text.clone()));
         }
         let path = id.vpath().realize(root).map_err(FileError::Realize)?;
-        let text =
-            std::fs::read_to_string(&path).map_err(|e| FileError::from_io(e, &path))?;
+        let text = std::fs::read_to_string(&path).map_err(|e| FileError::from_io(e, &path))?;
         Ok(Source::new(id, text))
     }
 
@@ -273,7 +272,10 @@ impl World for SingleFileWorld {
         fonts().1.get(index).cloned()
     }
 
-    fn today(&self, _offset: Option<typst::foundations::Duration>) -> Option<typst::foundations::Datetime> {
+    fn today(
+        &self,
+        _offset: Option<typst::foundations::Duration>,
+    ) -> Option<typst::foundations::Datetime> {
         // ponytail: UTC date. A "true local" date needs Win32
         // GetTimeZoneInformation / libc localtime_r, neither in std. The spec
         // §3.1 says "verify against the pinned version's `World::today`
@@ -316,7 +318,11 @@ fn format_diag(world: &SingleFileWorld, d: &SourceDiagnostic) -> TypstError {
         Some((line0 as u32) + 1)
     });
     let file = span_id.map(|id| id.vpath().get_without_slash().to_string());
-    TypstError { message, line, file }
+    TypstError {
+        message,
+        line,
+        file,
+    }
 }
 
 /// `async` = run this sync body on the blocking threadpool: a plain sync
@@ -447,18 +453,12 @@ pub fn jump_from_cursor_impl(cache: &PreviewCache, gen: u64, byte: usize) -> Vec
 }
 
 #[cfg(test)]
-fn compile_with_packages(
-    text: String,
-    packages: SystemPackages,
-) -> Result<TypstResult, String> {
+fn compile_with_packages(text: String, packages: SystemPackages) -> Result<TypstResult, String> {
     let world = SingleFileWorld::detached(text, packages);
     compile_with_world(&PreviewCache::default(), world)
 }
 
-fn compile_with_world(
-    cache: &PreviewCache,
-    world: SingleFileWorld,
-) -> Result<TypstResult, String> {
+fn compile_with_world(cache: &PreviewCache, world: SingleFileWorld) -> Result<TypstResult, String> {
     let warned = typst::compile::<typst_layout::PagedDocument>(&world);
     // Warnings are out-of-band; v1 banner shows errors only. Surfacing
     // warnings can land in a later polish slice.
@@ -541,7 +541,10 @@ mod tests {
             _key: &dyn Any,
             _url: &str,
         ) -> std::io::Result<(Option<usize>, Box<dyn Read>)> {
-            Err(std::io::Error::new(ErrorKind::NotFound, "no network in tests"))
+            Err(std::io::Error::new(
+                ErrorKind::NotFound,
+                "no network in tests",
+            ))
         }
     }
 
@@ -558,8 +561,8 @@ mod tests {
 
     /// Create `<tmp>/typst/packages/local/tiny/0.1.0/` with a minimal package.
     fn fixture_dir(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir()
-            .join(format!("klad-typst-pkg-{}-{name}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("klad-typst-pkg-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let pkg = dir.join("typst/packages/local/tiny/0.1.0");
         std::fs::create_dir_all(&pkg).unwrap();
@@ -630,8 +633,7 @@ mod tests {
 
     #[test]
     fn compiles_trivial_doc() {
-        let r =
-            compile_with("#set page(width: 40pt)\nHi", None, None, HashMap::new());
+        let r = compile_with("#set page(width: 40pt)\nHi", None, None, HashMap::new());
         assert!(r.errors.is_empty(), "unexpected errors: {:?}", r.errors);
         assert!(!r.pages.is_empty(), "expected at least one page");
         assert!(
@@ -659,8 +661,7 @@ mod tests {
     #[test]
     fn imports_error_without_root() {
         // preserves old v1 coverage (was: include_is_clean_error_in_v1)
-        let result =
-            compile_with("#import \"other.typ\": x\n#x", None, None, HashMap::new());
+        let result = compile_with("#import \"other.typ\": x\n#x", None, None, HashMap::new());
         assert!(!result.errors.is_empty());
     }
 
@@ -668,7 +669,11 @@ mod tests {
     fn project_imports_resolve_across_files() {
         let root = fixture_dir("ws_project_imports");
         write_file(&root, "lib.typ", "#let greeting = [hello]");
-        write_file(&root, "ch1/main.typ", "#import \"../lib.typ\": greeting\n#greeting");
+        write_file(
+            &root,
+            "ch1/main.typ",
+            "#import \"../lib.typ\": greeting\n#greeting",
+        );
         let result = compile_with(
             "#import \"../lib.typ\": greeting\n#greeting",
             Some(root.join("ch1/main.typ").to_string_lossy().as_ref()),
@@ -685,7 +690,11 @@ mod tests {
         let root = fixture_dir("ws_dirty_override");
         // disk copy is broken; override supplies valid text -> compile succeeds only if override used
         write_file(&root, "lib.typ", "#let greeting = ");
-        write_file(&root, "main.typ", "#import \"lib.typ\": greeting\n#greeting");
+        write_file(
+            &root,
+            "main.typ",
+            "#import \"lib.typ\": greeting\n#greeting",
+        );
         let mut overrides = HashMap::new();
         overrides.insert("lib.typ".to_string(), "#let greeting = [hi]".to_string());
         let result = compile_with(
@@ -746,7 +755,10 @@ mod tests {
         );
         std::fs::remove_dir_all(&root).ok();
         std::fs::remove_dir_all(&elsewhere).ok();
-        assert!(!result.errors.is_empty(), "entry outside root must behave as detached");
+        assert!(
+            !result.errors.is_empty(),
+            "entry outside root must behave as detached"
+        );
     }
 
     /// Compile detached text through the cached compile path.
@@ -820,11 +832,8 @@ mod tests {
 
         // The child's own FileId, built the way the world builder builds it.
         let byte = "importedword".len() / 2;
-        let child_id = RootedPath::new(
-            VirtualRoot::Project,
-            VirtualPath::new("child.typ").unwrap(),
-        )
-        .intern();
+        let child_id =
+            RootedPath::new(VirtualRoot::Project, VirtualPath::new("child.typ").unwrap()).intern();
         // Scope the cache lock: the click impl locks it again (std Mutex is
         // not reentrant).
         let (page, x, y) = {

@@ -404,6 +404,27 @@ export async function jumpToPreview(byte: number): Promise<void> {
   }
 }
 
+/**
+ * Create the jump marker at a rendered point and append it to its page.
+ * Returns null when the page, its size, or its svg is missing.
+ */
+function placeJumpMarker(pageIdx: number, xPt: number, yPt: number): HTMLElement | null {
+  const render = lastRender;
+  if (!render) return null;
+  const pages = pane().querySelectorAll<HTMLElement>(".typst-page");
+  const pageEl = pages[pageIdx];
+  const size = render.pageSizes[pageIdx];
+  const svg = pageEl?.querySelector("svg") as SVGSVGElement | null;
+  if (!pageEl || !size || !svg) return null;
+  // local (unzoomed) coordinates: ratio against the svg's layout box
+  const marker = document.createElement("div");
+  marker.className = "typst-jump-marker";
+  marker.style.left = `${(xPt / size.width) * svg.clientWidth}px`;
+  marker.style.top = `${(yPt / size.height) * svg.clientHeight}px`;
+  pageEl.appendChild(marker);
+  return marker;
+}
+
 /** Place an outline marker at a rendered position; used by both jump directions. */
 export function flashPreviewMarker(
   pageIdx: number,
@@ -411,19 +432,8 @@ export function flashPreviewMarker(
   yPt: number,
   mode: "center" | "nearest",
 ): void {
-  const p = pane();
-  if (!lastRender) return;
-  const pages = p.querySelectorAll<HTMLElement>(".typst-page");
-  const pageEl = pages[pageIdx];
-  const size = lastRender.pageSizes[pageIdx];
-  const svg = pageEl?.querySelector("svg") as SVGSVGElement | null;
-  if (!pageEl || !size || !svg) return;
-  // local (unzoomed) coordinates: ratio against the svg's layout box
-  const marker = document.createElement("div");
-  marker.className = "typst-jump-marker";
-  marker.style.left = `${(xPt / size.width) * svg.clientWidth}px`;
-  marker.style.top = `${(yPt / size.height) * svg.clientHeight}px`;
-  pageEl.appendChild(marker);
+  const marker = placeJumpMarker(pageIdx, xPt, yPt);
+  if (!marker) return;
   marker.scrollIntoView?.({ block: mode, inline: "center" });
   setTimeout(() => marker.remove(), 600);
 }
@@ -440,16 +450,8 @@ async function ensureEditVisible(byte: number, gen: number): Promise<void> {
   }
   if (!pts.length || lastRender?.gen !== gen) return;
   const pt = pts[0]!;
-  const pages = p.querySelectorAll<HTMLElement>(".typst-page");
-  const pageEl = pages[pt.page - 1];
-  const size = lastRender.pageSizes[pt.page - 1];
-  const svg = pageEl?.querySelector("svg") as SVGSVGElement | null;
-  if (!pageEl || !size || !svg) return;
-  const marker = document.createElement("div");
-  marker.className = "typst-jump-marker";
-  marker.style.left = `${(pt.x / size.width) * svg.clientWidth}px`;
-  marker.style.top = `${(pt.y / size.height) * svg.clientHeight}px`;
-  pageEl.appendChild(marker);
+  const marker = placeJumpMarker(pt.page - 1, pt.x, pt.y);
+  if (!marker) return;
   const paneRect = p.getBoundingClientRect();
   const mRect = marker.getBoundingClientRect();
   const visible = mRect.top >= paneRect.top && mRect.bottom <= paneRect.bottom;

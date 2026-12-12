@@ -15,6 +15,13 @@ import {
   setPreviewVisible,
 } from "../preview";
 
+const result = {
+  pages: ["<svg/>"],
+  errors: [],
+  gen: 3,
+  page_sizes: [{ width: 595.28, height: 841.89 }],
+};
+
 describe("computeFitScale", () => {
   it("fits the widest page into the pane minus 32px padding", () => {
     const pages = [{ width: 595.28 }, { width: 595.28 }];
@@ -48,12 +55,7 @@ describe("typst preview structure", () => {
   });
 
   it("nests pages in .typst-doc and appends the zoom bar last", async () => {
-    vi.mocked(invoke).mockResolvedValue({
-      pages: ["<svg/>", "<svg/>"],
-      errors: [],
-      gen: 3,
-      page_sizes: [{ width: 595.28, height: 841.89 }],
-    });
+    vi.mocked(invoke).mockResolvedValue({ ...result, pages: ["<svg/>", "<svg/>"] });
     renderPreviewNow("#typst");
     await vi.waitFor(() => {
       expect(document.querySelector("#preview .typst-doc")).not.toBeNull();
@@ -68,12 +70,7 @@ describe("typst preview structure", () => {
   });
 
   it("drops the typst-preview scope on a markdown render", async () => {
-    vi.mocked(invoke).mockResolvedValue({
-      pages: ["<svg/>"],
-      errors: [],
-      gen: 3,
-      page_sizes: [{ width: 595.28, height: 841.89 }],
-    });
+    vi.mocked(invoke).mockResolvedValue(result);
     renderPreviewNow("#typst");
     await vi.waitFor(() => {
       expect(document.querySelector("#preview .typst-doc")).not.toBeNull();
@@ -85,12 +82,7 @@ describe("typst preview structure", () => {
   });
 
   it("keeps the pane hidden when the preview is toggled off after a typst render", async () => {
-    vi.mocked(invoke).mockResolvedValue({
-      pages: ["<svg/>"],
-      errors: [],
-      gen: 3,
-      page_sizes: [{ width: 595.28, height: 841.89 }],
-    });
+    vi.mocked(invoke).mockResolvedValue(result);
     renderPreviewNow("#typst");
     await vi.waitFor(() => {
       expect(document.querySelector("#preview .typst-doc")).not.toBeNull();
@@ -103,12 +95,7 @@ describe("typst preview structure", () => {
   });
 
   it("zooms with the corner controls and ctrl+wheel", async () => {
-    vi.mocked(invoke).mockResolvedValue({
-      pages: ["<svg/>"],
-      errors: [],
-      gen: 3,
-      page_sizes: [{ width: 595.28, height: 841.89 }],
-    });
+    vi.mocked(invoke).mockResolvedValue(result);
     renderPreviewNow("#typst");
     await vi.waitFor(() => {
       expect(document.querySelector("#preview .typst-zoom")).not.toBeNull();
