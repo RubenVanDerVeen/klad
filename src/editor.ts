@@ -1,11 +1,12 @@
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { gotoLine, openSearchPanel, search, searchKeymap } from "@codemirror/search";
 import { Annotation, Compartment, EditorState, Extension, StateEffect, StateField } from "@codemirror/state";
-import { Decoration, DecorationSet, EditorView, keymap, lineNumbers } from "@codemirror/view";
+import { Decoration, DecorationSet, EditorView, highlightActiveLineGutter, keymap, lineNumbers } from "@codemirror/view";
 import { LanguageSupport, syntaxHighlighting } from "@codemirror/language";
 import { markdown } from "@codemirror/lang-markdown";
 import { typst_lezer } from "codemirror-lang-typst/lezer";
-import { highlightStyle } from "./highlight";
+import { highlightStyle, typstHighlightDecorations } from "./highlight";
+import { wrapIndentExtension } from "./wrapindent";
 
 const wrapCompartment = new Compartment();
 const langCompartment = new Compartment();
@@ -81,6 +82,7 @@ export function createEditor(
     state: EditorState.create({
       extensions: [
         lineNumbers(),
+        highlightActiveLineGutter(),
         history(),
         search({ top: true }),
         // custom bindings first so they win over searchKeymap defaults:
@@ -90,9 +92,12 @@ export function createEditor(
           { key: "Mod-h", run: openSearchPanel },
         ]),
         keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap]),
-        wrapCompartment.of(initialWrap ? EditorView.lineWrapping : []),
+        wrapCompartment.of(
+          initialWrap ? [EditorView.lineWrapping, wrapIndentExtension] : [],
+        ),
         langCompartment.of(languageExtension(kind)),
         flashField,
+        typstHighlightDecorations,
         EditorView.updateListener.of((u) => {
           if (u.docChanged) {
             const isProgrammatic = u.transactions.some(
@@ -114,7 +119,9 @@ export function createEditor(
 
 export function setWrap(view: EditorView, on: boolean): void {
   view.dispatch({
-    effects: wrapCompartment.reconfigure(on ? EditorView.lineWrapping : []),
+    effects: wrapCompartment.reconfigure(
+      on ? [EditorView.lineWrapping, wrapIndentExtension] : [],
+    ),
   });
 }
 
