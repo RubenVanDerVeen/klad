@@ -8,6 +8,22 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+### Fixed
+
+- Typst syntax highlighting now matches typst.app: the `#` takes the color of
+  what it introduces (keyword red for `#let`, function blue for `#figure`), and
+  a method call like `#datetime.today().display()` colors `today` and
+  `display` while plain field reads such as `x.y` stay default-colored.
+- The Typst preview no longer clips the left edge of the page when zoomed
+  past fit-width; the left edge is scroll-reachable.
+- Dragging with the mouse or pen pans the zoomed Typst preview (grab cursor);
+  a plain click still jumps to the source line, a drag does not. Touch
+  scrolling is unchanged.
+- The line number of the cursor line is highlighted in the gutter, in light
+  and dark themes.
+- With word wrap on, wrapped rows align at the source line's indent column,
+  and toggling wrap off and on keeps wrapping and the indent in sync.
+
 ## [0.10.0] - 2026-12-12
 
 ### Added

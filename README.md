@@ -73,6 +73,9 @@ the preview, and recompiling keeps the preview where it was. After an edit, the
 edited location is brought into view. The Markdown preview no longer follows
 the editor's scroll position either.
 
+Drag with the mouse or pen to pan the Typst render (the cursor shows grab); a
+plain click still jumps to the source, a drag does not.
+
 ### Packages
 
 `#import` works for both registry and local packages:
