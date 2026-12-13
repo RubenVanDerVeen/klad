@@ -241,6 +241,74 @@ function onPreviewWheel(e: WheelEvent): void {
   nudgePreviewZoom(e.deltaY < 0 ? 10 : -10);
 }
 
+// --- preview drag-pan ------------------------------------------------------
+
+interface PanState {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  scrollLeft: number;
+  scrollTop: number;
+  moved: boolean;
+}
+
+let panState: PanState | null = null;
+let suppressNextClick = false;
+
+/** True when the pointer moved far enough to count as a drag, not a click. */
+export function dragThresholdExceeded(dx: number, dy: number, threshold = 4): boolean {
+  return Math.abs(dx) > threshold || Math.abs(dy) > threshold;
+}
+
+function onPreviewPointerDown(e: PointerEvent): void {
+  if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
+  if (e.button !== 0) return;
+  const target = e.target as HTMLElement | null;
+  if (target?.closest(".typst-zoom")) return; // zoom bar buttons stay clickable
+  suppressNextClick = false;
+  const el = pane();
+  el.classList.remove("panning"); // clear a stale class from an aborted drag
+  panState = {
+    pointerId: e.pointerId,
+    startX: e.clientX,
+    startY: e.clientY,
+    scrollLeft: el.scrollLeft,
+    scrollTop: el.scrollTop,
+    moved: false,
+  };
+}
+
+function onPreviewPointerMove(e: PointerEvent): void {
+  if (!panState || e.pointerId !== panState.pointerId) return;
+  const dx = e.clientX - panState.startX;
+  const dy = e.clientY - panState.startY;
+  if (!panState.moved && dragThresholdExceeded(dx, dy)) {
+    panState.moved = true;
+    // Capture only once it is a real drag: plain clicks must keep their
+    // original target so onPreviewClick can resolve jumps via e.target.
+    pane().setPointerCapture(panState.pointerId);
+    pane().classList.add("panning");
+  }
+  if (!panState.moved) return;
+  const el = pane();
+  el.scrollLeft = panState.scrollLeft - dx;
+  el.scrollTop = panState.scrollTop - dy;
+}
+
+function onPreviewPointerUp(e: PointerEvent): void {
+  if (!panState || e.pointerId !== panState.pointerId) return;
+  pane().classList.remove("panning");
+  suppressNextClick = panState.moved;
+  panState = null;
+}
+
+// A cancel produces no follow-up click: reset without arming the click guard.
+function onPreviewPointerCancel(e: PointerEvent): void {
+  if (!panState || e.pointerId !== panState.pointerId) return;
+  pane().classList.remove("panning");
+  panState = null;
+}
+
 function zoomLabel(): string {
   return previewZoom === 0 ? "Fit" : `${previewZoom}%`;
 }
@@ -362,10 +430,19 @@ let jumpHandler: ((t: JumpTarget) => void) | null = null;
 /** Wire the preview's click-to-jump handler (called once at startup). */
 export function initPreviewInteractions(opts: { onJumpToCode: (t: JumpTarget) => void }): void {
   jumpHandler = opts.onJumpToCode;
-  pane().addEventListener("click", onPreviewClick);
+  const el = pane();
+  el.addEventListener("click", onPreviewClick);
+  el.addEventListener("pointerdown", onPreviewPointerDown);
+  el.addEventListener("pointermove", onPreviewPointerMove);
+  el.addEventListener("pointerup", onPreviewPointerUp);
+  el.addEventListener("pointercancel", onPreviewPointerCancel);
 }
 
 function onPreviewClick(e: MouseEvent): void {
+  if (suppressNextClick) {
+    suppressNextClick = false;
+    return;
+  }
   const p = pane();
   if (p.hidden || !lastRender) return;
   const target = e.target as HTMLElement;

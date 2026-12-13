@@ -358,6 +358,14 @@ dialog {
   background-color: #232327;
   color: #5c5c64;
 }
+#editor .cm-activeLineGutter {
+  background-color: #ececef;
+  color: #3a3a40;
+}
+[data-theme="dark"] #editor .cm-activeLineGutter {
+  background-color: #2e2e34;
+  color: #d6d6dc;
+}
 
 #preview table.frontmatter {
   font-size: 85%;
@@ -418,7 +426,6 @@ body.pane-resizing { cursor: col-resize; user-select: none; }
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: 16px;
   padding: 16px 0;
 }
@@ -426,6 +433,8 @@ body.pane-resizing { cursor: col-resize; user-select: none; }
   position: relative; /* anchors the jump marker */
   background: #fff;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  margin-left: auto;
+  margin-right: auto;
 }
 [data-theme="dark"] .typst-page {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
@@ -469,6 +478,10 @@ body.pane-resizing { cursor: col-resize; user-select: none; }
   font-size: 0.85em;
   opacity: 0.8;
 }
+
+/* Drag-pan: grab cursor over the typst pages, grabbing while dragging */
+#preview.typst-preview .typst-doc { cursor: grab; user-select: none; }
+#preview.typst-preview.panning .typst-doc { cursor: grabbing; }
 
 /* Jumps: source line flash + preview marker */
 .cm-flash-line {
