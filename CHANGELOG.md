@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-13
+
 ### Fixed
 
 - Typst syntax highlighting now matches typst.app: the `#` takes the color of
@@ -149,3 +151,4 @@ Initial release: cross-platform Notepad replacement with live Markdown preview (
 [0.8.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.8.0
 [0.9.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.9.0
 [0.10.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.10.0
+[0.10.1]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.10.1
