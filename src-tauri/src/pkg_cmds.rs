@@ -77,7 +77,9 @@ fn validate_version(s: &str) -> Result<(), String> {
     if is_valid_version(s) {
         Ok(())
     } else {
-        Err(format!("invalid version: {s:?} (expected major.minor.patch)"))
+        Err(format!(
+            "invalid version: {s:?} (expected major.minor.patch)"
+        ))
     }
 }
 
@@ -130,7 +132,11 @@ fn parse_manifest(text: &str) -> Result<Manifest, String> {
     let version = version.ok_or("typst.toml: missing [package] version")?;
     validate_component("package name", &name)?;
     validate_version(&version)?;
-    Ok(Manifest { name, version, description })
+    Ok(Manifest {
+        name,
+        version,
+        description,
+    })
 }
 
 // --- git helpers ----------------------------------------------------------------
@@ -221,8 +227,7 @@ fn move_dir(src: &Path, dst: &Path) -> Result<(), String> {
         // Cross-device fallback: copy, then remove the source.
         copy_dir_recursive(src, dst)
             .map_err(|copy_err| format!("move failed: {rename_err}; copy fallback: {copy_err}"))?;
-        fs::remove_dir_all(src)
-            .map_err(|rm_err| format!("cleanup after copy failed: {rm_err}"))?;
+        fs::remove_dir_all(src).map_err(|rm_err| format!("cleanup after copy failed: {rm_err}"))?;
     }
     Ok(())
 }
@@ -267,12 +272,22 @@ fn list_packages_impl(data_dir: &Path) -> Result<Vec<PackageInfo>, String> {
         }
         let namespace = ns_entry.file_name().to_string_lossy().to_string();
         // `read_dir` yields `Result<DirEntry>`; skip entries that cannot be read.
-        for name_entry in fs::read_dir(ns_entry.path()).ok().into_iter().flatten().flatten() {
+        for name_entry in fs::read_dir(ns_entry.path())
+            .ok()
+            .into_iter()
+            .flatten()
+            .flatten()
+        {
             if !name_entry.file_type().map(|t| t.is_dir()).unwrap_or(false) {
                 continue;
             }
             let name = name_entry.file_name().to_string_lossy().to_string();
-            for ver_entry in fs::read_dir(name_entry.path()).ok().into_iter().flatten().flatten() {
+            for ver_entry in fs::read_dir(name_entry.path())
+                .ok()
+                .into_iter()
+                .flatten()
+                .flatten()
+            {
                 if !ver_entry.file_type().map(|t| t.is_dir()).unwrap_or(false) {
                     continue;
                 }
@@ -329,6 +344,7 @@ fn add_package_impl(
             .unwrap_or(0),
     ));
     let cleanup = |tmp: &Path| {
+        // ponytail: best-effort cleanup; a failure only leaves a stray temp dir
         let _ = fs::remove_dir_all(tmp);
     };
 
@@ -444,8 +460,7 @@ fn remove_package_impl(
 
 // --- Tauri commands ---------------------------------------------------------------
 
-// `async` so git clone/pull (slow, network-bound) runs off the IPC/main
-// thread, matching the existing typst commands.
+/// `async` so git clone/pull (slow, network-bound) runs off the IPC/main thread, matching the existing typst commands.
 #[cfg(feature = "typst")]
 #[tauri::command(async)]
 #[allow(dead_code)] // Tauri generates a parallel command wrapper; reachable only via invoke_handler
@@ -453,6 +468,7 @@ pub fn list_packages() -> Result<Vec<PackageInfo>, String> {
     list_packages_impl(&packages_data_dir()?)
 }
 
+/// Install a git-hosted package into the Typst data dir.
 #[cfg(feature = "typst")]
 #[tauri::command(async)]
 #[allow(dead_code)] // Tauri generates a parallel command wrapper; reachable only via invoke_handler
@@ -460,13 +476,21 @@ pub fn add_package(url: String, namespace: String) -> Result<PackageInfo, String
     add_package_impl(&packages_data_dir()?, &url, &namespace, &git_clone)
 }
 
+/// Pull the latest commits of one installed package.
 #[cfg(feature = "typst")]
 #[tauri::command(async)]
 #[allow(dead_code)] // Tauri generates a parallel command wrapper; reachable only via invoke_handler
 pub fn pull_package(namespace: String, name: String, version: String) -> Result<String, String> {
-    pull_package_impl(&packages_data_dir()?, &namespace, &name, &version, &run_git_in)
+    pull_package_impl(
+        &packages_data_dir()?,
+        &namespace,
+        &name,
+        &version,
+        &run_git_in,
+    )
 }
 
+/// Pull every git-managed package; one result per package.
 #[cfg(feature = "typst")]
 #[tauri::command(async)]
 #[allow(dead_code)] // Tauri generates a parallel command wrapper; reachable only via invoke_handler
@@ -474,6 +498,7 @@ pub fn pull_all_packages() -> Result<Vec<PullResult>, String> {
     pull_all_impl(&packages_data_dir()?, &run_git_in)
 }
 
+/// Remove one installed package version.
 #[cfg(feature = "typst")]
 #[tauri::command(async)]
 #[allow(dead_code)] // Tauri generates a parallel command wrapper; reachable only via invoke_handler
@@ -492,6 +517,7 @@ fn unavailable() -> String {
     format!("{TYPST_UNAVAILABLE}: Typst preview is not available in this build")
 }
 
+/// Lite-build stub: returns the unavailable marker.
 #[cfg(not(feature = "typst"))]
 #[tauri::command(async)]
 #[allow(dead_code)] // Tauri generates a parallel command wrapper; reachable only via invoke_handler
@@ -500,6 +526,7 @@ pub fn list_packages() -> Result<Vec<PackageInfo>, String> {
     Err(unavailable())
 }
 
+/// Lite-build stub: returns the unavailable marker.
 #[cfg(not(feature = "typst"))]
 #[tauri::command(async)]
 #[allow(dead_code)]
@@ -508,6 +535,7 @@ pub fn add_package(url: String, namespace: String) -> Result<PackageInfo, String
     Err(unavailable())
 }
 
+/// Lite-build stub: returns the unavailable marker.
 #[cfg(not(feature = "typst"))]
 #[tauri::command(async)]
 #[allow(dead_code)]
@@ -516,6 +544,7 @@ pub fn pull_package(namespace: String, name: String, version: String) -> Result<
     Err(unavailable())
 }
 
+/// Lite-build stub: returns the unavailable marker.
 #[cfg(not(feature = "typst"))]
 #[tauri::command(async)]
 #[allow(dead_code)]
@@ -524,6 +553,7 @@ pub fn pull_all_packages() -> Result<Vec<PullResult>, String> {
     Err(unavailable())
 }
 
+/// Lite-build stub: returns the unavailable marker.
 #[cfg(not(feature = "typst"))]
 #[tauri::command(async)]
 #[allow(dead_code)]
@@ -607,12 +637,16 @@ description = "Says hello"
         assert!(parse_manifest("[package]\nname = \"x\"\n")
             .unwrap_err()
             .contains("version"));
-        assert!(parse_manifest("[package]\nname = \"Bad Name\"\nversion = \"0.1.0\"\n")
-            .unwrap_err()
-            .contains("invalid"));
-        assert!(parse_manifest("[other]\nname = \"hello\"\nversion = \"0.1.0\"\n")
-            .unwrap_err()
-            .contains("name"));
+        assert!(
+            parse_manifest("[package]\nname = \"Bad Name\"\nversion = \"0.1.0\"\n")
+                .unwrap_err()
+                .contains("invalid")
+        );
+        assert!(
+            parse_manifest("[other]\nname = \"hello\"\nversion = \"0.1.0\"\n")
+                .unwrap_err()
+                .contains("name")
+        );
     }
 
     #[test]
@@ -648,10 +682,7 @@ description = "Says hello"
             packages[0].origin.as_deref(),
             Some("https://example.com/hello.git")
         );
-        assert_eq!(
-            packages[0].description.as_deref(),
-            Some("Says hello")
-        );
+        assert_eq!(packages[0].description.as_deref(), Some("Says hello"));
         assert_eq!(packages[1].origin, None);
     }
 
@@ -679,7 +710,12 @@ description = "Says hello"
         assert_eq!(info.version, "0.1.0");
         assert_eq!(info.origin.as_deref(), Some(url.as_str()));
         assert_eq!(info.description.as_deref(), Some("Says hello"));
-        assert!(data.join("local").join("hello").join("0.1.0").join("typst.toml").is_file());
+        assert!(data
+            .join("local")
+            .join("hello")
+            .join("0.1.0")
+            .join("typst.toml")
+            .is_file());
     }
 
     #[test]
@@ -723,7 +759,9 @@ description = "Says hello"
         let seen = std::rc::Rc::new(std::cell::RefCell::new(Vec::<(PathBuf, String)>::new()));
         let recorder = seen.clone();
         let runner = move |dir: &Path, args: &[&str]| {
-            recorder.borrow_mut().push((dir.to_path_buf(), args.join(" ")));
+            recorder
+                .borrow_mut()
+                .push((dir.to_path_buf(), args.join(" ")));
             Ok("Already up to date.".to_string())
         };
 
@@ -731,7 +769,14 @@ description = "Says hello"
         assert_eq!(out, "Already up to date.");
         assert_eq!(*seen.borrow(), vec![(dir, "pull".to_string())]);
 
-        write_pkg(&data, "local", "plain", "0.2.0", "[package]\nname=\"plain\"\nversion=\"0.2.0\"\n", None);
+        write_pkg(
+            &data,
+            "local",
+            "plain",
+            "0.2.0",
+            "[package]\nname=\"plain\"\nversion=\"0.2.0\"\n",
+            None,
+        );
         let err = pull_package_impl(&data, "local", "plain", "0.2.0", &runner).unwrap_err();
         assert!(err.contains("not a git repository"), "{err}");
     }
@@ -740,7 +785,14 @@ description = "Says hello"
     fn pull_all_collects_per_package_results() {
         let data = temp_root("pullall");
         write_pkg(&data, "local", "hello", "0.1.0", HELLO_MANIFEST, Some("u1"));
-        write_pkg(&data, "local", "plain", "0.2.0", "[package]\nname=\"plain\"\nversion=\"0.2.0\"\n", None);
+        write_pkg(
+            &data,
+            "local",
+            "plain",
+            "0.2.0",
+            "[package]\nname=\"plain\"\nversion=\"0.2.0\"\n",
+            None,
+        );
         let runner = |_dir: &Path, _args: &[&str]| Ok("Fast-forward".to_string());
 
         let results = pull_all_impl(&data, &runner).unwrap();
@@ -797,7 +849,19 @@ description = "Says hello"
         fs::write(src.join("lib.typ"), "#let hello() = [Hello]").unwrap();
         run_git_in(&src, &["init"]).unwrap();
         run_git_in(&src, &["add", "."]).unwrap();
-        run_git_in(&src, &["-c", "user.name=test", "-c", "user.email=test@test", "commit", "-m", "init"]).unwrap();
+        run_git_in(
+            &src,
+            &[
+                "-c",
+                "user.name=test",
+                "-c",
+                "user.email=test@test",
+                "commit",
+                "-m",
+                "init",
+            ],
+        )
+        .unwrap();
 
         let data = temp_root("git_data");
         let url = src.to_string_lossy().to_string();

@@ -45,6 +45,18 @@ Klad is a cross-platform Notepad replacement for Windows and Linux with live Mar
 | Text positions | `src/textpos.ts` | UTF-16 (CodeMirror) to UTF-8 byte offset conversion |
 | Package manager | `src/packages.ts`, `src-tauri/src/pkg_cmds.rs` | Typst local package list/add/pull/remove |
 
+## Architecture
+Layers and the only allowed direction of calls:
+
+| Layer | Location | May call |
+|-------|----------|----------|
+| UI modules | `src/` | `src/fileio.ts` (IPC wrappers) |
+| IPC wrappers | `src/fileio.ts` | Tauri commands registered in `src-tauri/src/main.rs` |
+| Backend | `src-tauri/src/` | nothing frontend-side |
+
+- UI modules in `src/` call the IPC wrappers in `src/fileio.ts`, which invoke the Tauri commands registered in `src-tauri/src/main.rs`.
+- The frontend never calls the backend directly; the Rust backend never touches the DOM.
+
 ## On-demand Context
 | File | Purpose |
 |------|---------|

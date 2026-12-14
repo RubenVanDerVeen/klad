@@ -1,9 +1,12 @@
 #!/bin/sh
 # pre-commit hook: enforce repo doc standards on staged files.
-# Checks: em-dash ban, SKILL.md standards, catalog sync, forbidden paths.
-# ponytail: eight grep checks, no dependencies. Ceiling: validates staged
-# content only, word-splits path lists (safe: kebab-case rule bans spaces in
-# paths), and treats a repo's very first commit as a new-skill commit.
+# Checks: em-dash ban, SKILL.md standards, catalog sync, forbidden paths,
+# rustfmt and typecheck (both scoped to the staged paths).
+# ponytail: the P1..P7 doc checks are grep-only over staged content; the
+# R1/T1 code checks shell out to cargo and npx and validate the whole tree
+# for the staged area. Ceiling: word-splits path lists (safe: kebab-case
+# rule bans spaces in paths), treats a repo's very first commit as a
+# new-skill commit, and needs cargo and node on PATH.
 # Re-verify with the matrix in the feature plan if a check changes.
 
 staged=$(git diff --cached --name-only --diff-filter=ACMR)
@@ -105,6 +108,36 @@ for f in $staged; do
       reject "P7 forbidden-path" "$f" "no temp/, old/, archive/, docs/superpowers/, or .planning/ paths" ;;
   esac
 done
+
+# Code checks (R1 rustfmt, T1 typecheck): only when the touched area is
+# staged. ponytail: whole-tree checks, no per-file tooling; the check runs
+# the toolchain the file already needs (cargo, node).
+rust_file=
+ts_file=
+for f in $staged; do
+  case "$f" in
+    src-tauri/*.rs|src-tauri/**/*.rs)
+      [ -n "$rust_file" ] || rust_file=$f
+      ;;
+  esac
+  case "$f" in
+    src/*.ts|src/**/*.ts)
+      [ -n "$ts_file" ] || ts_file=$f
+      ;;
+  esac
+done
+
+if [ -n "$rust_file" ]; then
+  if ! (cd src-tauri && cargo fmt --all -- --check); then
+    reject "R1 rustfmt" "$rust_file" "cargo fmt --all -- --check failed; run 'cargo fmt' in src-tauri/"
+  fi
+fi
+
+if [ -n "$ts_file" ]; then
+  if ! npx tsc --noEmit; then
+    reject "T1 typecheck" "$ts_file" "npx tsc --noEmit failed; fix the type errors before committing"
+  fi
+fi
 
 if [ "$fail" -ne 0 ]; then
   printf '\nBypass (emergencies only): git commit --no-verify\n' >&2
