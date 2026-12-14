@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-14
+
 ### Added
 
 - Klad-lite build flavor: `npm run tauri build -- --no-default-features`
@@ -182,3 +184,4 @@ Initial release: cross-platform Notepad replacement with live Markdown preview (
 [0.10.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.10.0
 [0.10.1]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.10.1
 [0.10.2]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.10.2
+[0.11.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.11.0
