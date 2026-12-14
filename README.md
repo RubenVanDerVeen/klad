@@ -51,11 +51,15 @@ preview stays visible.
 
 The Typst preview zooms on its own, independent of the editor zoom:
 
+- The zoom controls live in a slim bar pinned to the top of the preview pane;
+  the bar never scrolls with the document.
+- The bar holds `-`, the current scale (`Fit` or `NNN%`), `+`, and `Fit`.
 - Ctrl+wheel over the render zooms in and out.
-- The corner controls are −, the current scale (a percentage, or `Fit`), +,
-  and `Fit`.
 - `Fit` is the default: the pages scale to the width of the preview pane and
   re-fit when the pane is resized. The zoom level is kept across restarts.
+
+On Linux, WebKitGTK does not forward trackpad pinch to the page, so pinch is
+not available; use the bar or ctrl+wheel.
 
 ### Jump to source
 
