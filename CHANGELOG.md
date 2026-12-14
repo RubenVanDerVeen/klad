@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-14
+
 ### Added
 
 - File menu: "Recent Folders" submenu with the 10 most recently opened workspace folders; picking an entry switches the workspace, and missing folders are pruned with a status-bar note.
@@ -189,3 +191,4 @@ Initial release: cross-platform Notepad replacement with live Markdown preview (
 [0.10.1]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.10.1
 [0.10.2]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.10.2
 [0.11.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.11.0
+[0.12.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.12.0
