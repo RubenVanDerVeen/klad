@@ -233,6 +233,7 @@ These are deliberately out of scope and should be re-opened in a separate spec o
 - **PDF export.** `typst-pdf` emits from the same `Document`; ~20-30 LOC + a save dialog wrapper.
 - **Click error → jump to line.** The banner can show line N today; jumping the editor cursor there is a v1.5 polish.
 - **Binary size.** typst + typst-assets + transitive deps (icu, comemo, hayagrifa) add ~5-15MB to the release binary. Acceptable for a desktop notepad; document as a known ceiling.
+  - Superseded 2026-12-14: the measured release binary is ~55.3MB with the typst stack at roughly ~50MB of it, not ~5-15MB. Measured stance and mitigation (profile slimming + klad-lite): `docs/artifacts/features/app-size/2026-12-14-binary-size-design.md`.
 - **Compile cost on large docs.** A 100+ page book may take hundreds of ms per keystroke. v1's 400ms debounce handles small docs comfortably; if large docs lag, the upgrade path is "compile-on-save-only" toggle (settings), not incremental compilation in the library API (which is fragile across versions).
 - **typst version drift.** The `typst` crate's `World` trait surface has shifted between minor versions. The plan pins a version and the executor verifies the trait surface before writing the impl; the upgrade path to a newer typst is a follow-up task with its own verification.
 
