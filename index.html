@@ -57,6 +57,23 @@
       </div>
     </dialog>
 
+    <dialog id="packageDialog">
+      <h3>Typst packages</h3>
+      <div id="pkgStatus" class="pkg-status"></div>
+      <form id="pkgAddForm" class="pkg-add" autocomplete="off">
+        <input id="pkgUrl" type="text" placeholder="Git URL" aria-label="Git URL" />
+        <input id="pkgNamespace" type="text" value="local" aria-label="Namespace" />
+        <button type="submit">Add</button>
+      </form>
+      <p class="pkg-actions">
+        <button id="pkgPullAll" type="button">Pull all</button>
+      </p>
+      <div id="pkgTable" class="pkg-table"></div>
+      <div class="dlg-buttons">
+        <button id="pkgClose">Close</button>
+      </div>
+    </dialog>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
