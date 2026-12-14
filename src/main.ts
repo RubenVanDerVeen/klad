@@ -14,10 +14,10 @@ import {
   saveFile,
   type JumpTarget,
 } from "./fileio";
-import { MenuHandles, setupMenu } from "./menu";
+import { MenuHandles, setupMenu, syncRecentFolders } from "./menu";
 import { loadSession, saveSession, Session, toSession } from "./session";
 import { clampFontSize, clampZoom, loadSettings, saveSettings, Settings } from "./settings";
-import { initStatusBar, setCursor, setEncoding, setEol, setZoomDisplay } from "./statusbar";
+import { flashStatus, initStatusBar, setCursor, setEncoding, setEol, setZoomDisplay } from "./statusbar";
 import {
   initPreviewInteractions,
   initPreviewZoom,
@@ -31,6 +31,7 @@ import {
   TypstProject,
   updatePreview,
 } from "./preview";
+import { loadRecentFolders, recordRecentFolder, removeRecentFolder } from "./recents";
 import { posToUtf8, utf8ToPos } from "./textpos";
 import { initTree, renderTreeRoot, clearTree } from "./tree";
 import { applyUiLayout, getUiLayout, initPanelSplitters, loadUiLayout, saveUiLayout } from "./uilayout";
@@ -88,9 +89,7 @@ function refreshTypstProvider(): void {
   setTypstProjectProvider(workspaceRoot ? currentTypstProject : null);
 }
 
-async function openFolder(): Promise<void> {
-  const dir = await openDialog({ directory: true, multiple: false });
-  if (typeof dir !== "string") return;
+async function applyWorkspaceRoot(dir: string): Promise<void> {
   workspaceRoot = dir;
   saveWorkspace(dir);
   document.getElementById("sidebar")?.removeAttribute("hidden");
@@ -100,6 +99,33 @@ async function openFolder(): Promise<void> {
   applyUiLayout(s);
   await renderTreeRoot(dir);
   refreshTypstProvider();
+}
+
+async function openFolder(): Promise<void> {
+  const dir = await openDialog({ directory: true, multiple: false });
+  if (typeof dir !== "string") return;
+  await applyWorkspaceRoot(dir);
+  await syncRecents(recordRecentFolder(dir));
+}
+
+async function switchToRecentFolder(dir: string): Promise<void> {
+  try {
+    await listDir(dir); // still exists?
+  } catch {
+    await syncRecents(removeRecentFolder(dir));
+    flashStatus(`Folder no longer exists: ${dir}`);
+    return;
+  }
+  if (dir === workspaceRoot) return;
+  await applyWorkspaceRoot(dir);
+  await syncRecents(recordRecentFolder(dir));
+}
+
+async function syncRecents(folders: string[]): Promise<void> {
+  if (!menuHandles) return;
+  await syncRecentFolders(menuHandles.recentsMenu, folders, (dir) =>
+    void switchToRecentFolder(dir),
+  );
 }
 
 function closeFolder(): void {
@@ -545,6 +571,7 @@ try {
     settings.wrap,
     settings.theme === "dark",
   );
+  await syncRecents(loadRecentFolders());
 } catch (e) {
   console.error("menu setup failed:", e);
 }
