@@ -28,19 +28,44 @@
 
 use serde::Serialize;
 use std::collections::HashMap;
+#[cfg(feature = "typst")]
 use std::path::PathBuf;
+#[cfg(feature = "typst")]
 use std::sync::{Mutex, OnceLock};
+#[cfg(feature = "typst")]
 use std::time::{SystemTime, UNIX_EPOCH};
+#[cfg(feature = "typst")]
 use typst::diag::{FileError, SourceDiagnostic};
+#[cfg(feature = "typst")]
 use typst::foundations::Bytes;
+#[cfg(feature = "typst")]
 use typst::introspection::PagedPosition;
+#[cfg(feature = "typst")]
 use typst::layout::{Abs, Point};
+#[cfg(feature = "typst")]
 use typst::syntax::{RootedPath, Source, VirtualPath, VirtualRoot};
+#[cfg(feature = "typst")]
 use typst::text::{Font, FontBook};
+#[cfg(feature = "typst")]
 use typst::utils::LazyHash;
+#[cfg(feature = "typst")]
 use typst::{LibraryExt, World, WorldExt};
+#[cfg(feature = "typst")]
 use typst_kit::downloader::SystemDownloader;
+#[cfg(feature = "typst")]
 use typst_kit::packages::{FsPackages, SystemPackages, UniversePackages};
+
+/// Cross-boundary contract: lite builds (feature "typst" disabled) return
+/// this marker from every typst command; `src/preview.ts` matches the
+/// `typst-preview-unavailable` prefix to show its unavailable notice.
+/// Change both sides together.
+#[cfg(not(feature = "typst"))]
+pub(crate) const TYPST_UNAVAILABLE: &str = "typst-preview-unavailable";
+
+#[cfg(not(feature = "typst"))]
+fn unavailable() -> String {
+    format!("{TYPST_UNAVAILABLE}: Typst preview is not available in this build")
+}
 
 #[derive(Debug, Serialize)]
 pub struct TypstError {
@@ -84,15 +109,18 @@ pub struct PagePoint {
 /// The last successful compile, kept for jump queries.
 #[derive(Default)]
 pub struct PreviewCache {
+    #[cfg(feature = "typst")]
     inner: Mutex<Option<CachedCompile>>,
 }
 
+#[cfg(feature = "typst")]
 struct CachedCompile {
     gen: u64,
     world: SingleFileWorld,
     doc: typst_layout::PagedDocument,
 }
 
+#[cfg(feature = "typst")]
 impl PreviewCache {
     /// Store the latest successful compile; returns its generation.
     fn store(&self, world: SingleFileWorld, doc: typst_layout::PagedDocument) -> u64 {
@@ -119,6 +147,7 @@ fn _assert_preview_cache_is_send_sync() {
 /// buffer, embedded fonts, package lookup matching the typst CLI, and (when
 /// `project_root` is `Some`) project-rooted file lookups against that root
 /// with an `overrides` hashmap shadowing dirty buffers.
+#[cfg(feature = "typst")]
 struct SingleFileWorld {
     source: Source,
     project_root: Option<PathBuf>,
@@ -128,6 +157,7 @@ struct SingleFileWorld {
     book: OnceLock<LazyHash<FontBook>>,
 }
 
+#[cfg(feature = "typst")]
 impl SingleFileWorld {
     // klad's editor buffer is already LF-normalized (AGENTS.md); no CRLF here.
     fn detached(text: String, packages: SystemPackages) -> Self {
@@ -173,6 +203,7 @@ impl SingleFileWorld {
 
 /// Package lookup matching the typst CLI: OS data dir, OS cache dir, then
 /// download from packages.typst.org for the `preview` namespace.
+#[cfg(feature = "typst")]
 fn system_packages() -> SystemPackages {
     SystemPackages::from_parts(
         FsPackages::system_data(),
@@ -187,6 +218,7 @@ fn system_packages() -> SystemPackages {
 // ponytail: OnceLock rather than LazyLock — `world` instances are short-lived
 // (one per Tauri command call) but the embedded font book + bytes are the
 // heavy part and benefit from a single parse per process, not per compile.
+#[cfg(feature = "typst")]
 fn fonts() -> &'static (LazyHash<FontBook>, Vec<Font>) {
     static FONTS: OnceLock<(LazyHash<FontBook>, Vec<Font>)> = OnceLock::new();
     FONTS.get_or_init(|| {
@@ -205,6 +237,7 @@ fn fonts() -> &'static (LazyHash<FontBook>, Vec<Font>) {
     })
 }
 
+#[cfg(feature = "typst")]
 impl World for SingleFileWorld {
     fn library(&self) -> &LazyHash<typst::Library> {
         self.library
@@ -288,6 +321,7 @@ impl World for SingleFileWorld {
     }
 }
 
+#[cfg(feature = "typst")]
 impl typst_ide::IdeWorld for SingleFileWorld {
     fn upcast(&self) -> &dyn World {
         self
@@ -296,6 +330,7 @@ impl typst_ide::IdeWorld for SingleFileWorld {
 
 /// Forward-slash relpath of `path` under `root`, or `None` when outside (or
 /// equal to root). Accepts both `/` and `\` separators in inputs.
+#[cfg(feature = "typst")]
 fn rel_path_under(root: &str, path: &str) -> Option<String> {
     let norm = |p: &str| p.replace('\\', "/");
     let r = norm(root).trim_end_matches('/').to_string();
@@ -308,6 +343,7 @@ fn rel_path_under(root: &str, path: &str) -> Option<String> {
 
 /// Resolve a `SourceDiagnostic` to the banner shape: message, 1-based line in
 /// the span's source (when resolvable), and the span's file vpath.
+#[cfg(feature = "typst")]
 fn format_diag(world: &SingleFileWorld, d: &SourceDiagnostic) -> TypstError {
     let message = d.message.to_string();
     let span_id = d.span.id();
@@ -328,6 +364,7 @@ fn format_diag(world: &SingleFileWorld, d: &SourceDiagnostic) -> TypstError {
 /// `async` = run this sync body on the blocking threadpool: a plain sync
 /// command executes inline on the IPC/main thread in Tauri 2, and a first-use
 /// package download would freeze the whole window. invoke() is unchanged.
+#[cfg(feature = "typst")]
 #[tauri::command(async)]
 #[allow(dead_code)] // Tauri generates a parallel command wrapper; this symbol is reachable only via invoke_handler
 pub fn compile_typst(
@@ -340,7 +377,23 @@ pub fn compile_typst(
     compile_impl(&state, text, path, root, overrides)
 }
 
+/// Lite-build stub: the preview frontend matches `TYPST_UNAVAILABLE`.
+#[cfg(not(feature = "typst"))]
+#[tauri::command(async)]
+#[allow(dead_code)]
+#[allow(unused_variables)]
+pub fn compile_typst(
+    state: tauri::State<'_, PreviewCache>,
+    text: String,
+    path: Option<String>,
+    root: Option<String>,
+    overrides: HashMap<String, String>,
+) -> Result<TypstResult, String> {
+    Err(unavailable())
+}
+
 /// Resolve a click on a rendered page to a source position.
+#[cfg(feature = "typst")]
 #[tauri::command(async)]
 #[allow(dead_code)] // Tauri generates a parallel command wrapper; this symbol is reachable only via invoke_handler
 pub fn typst_jump_from_click(
@@ -353,7 +406,23 @@ pub fn typst_jump_from_click(
     Ok(jump_from_click_impl(&state, gen, page, x, y))
 }
 
+/// Lite-build stub: the preview frontend matches `TYPST_UNAVAILABLE`.
+#[cfg(not(feature = "typst"))]
+#[tauri::command(async)]
+#[allow(dead_code)]
+#[allow(unused_variables)]
+pub fn typst_jump_from_click(
+    state: tauri::State<'_, PreviewCache>,
+    gen: u64,
+    page: usize,
+    x: f64,
+    y: f64,
+) -> Result<Option<JumpTarget>, String> {
+    Err(unavailable())
+}
+
 /// Resolve a source offset to its rendered position(s).
+#[cfg(feature = "typst")]
 #[tauri::command(async)]
 #[allow(dead_code)] // Tauri generates a parallel command wrapper; this symbol is reachable only via invoke_handler
 pub fn typst_jump_from_cursor(
@@ -364,7 +433,21 @@ pub fn typst_jump_from_cursor(
     Ok(jump_from_cursor_impl(&state, gen, byte))
 }
 
+/// Lite-build stub: the preview frontend matches `TYPST_UNAVAILABLE`.
+#[cfg(not(feature = "typst"))]
+#[tauri::command(async)]
+#[allow(dead_code)]
+#[allow(unused_variables)]
+pub fn typst_jump_from_cursor(
+    state: tauri::State<'_, PreviewCache>,
+    gen: u64,
+    byte: usize,
+) -> Result<Vec<PagePoint>, String> {
+    Err(unavailable())
+}
+
 /// Compile `text` and remember the result in `cache` for jump queries.
+#[cfg(feature = "typst")]
 pub fn compile_impl(
     cache: &PreviewCache,
     text: String,
@@ -394,6 +477,7 @@ pub fn compile_impl(
 
 /// Click on a rendered page -> source position. `None` when the generation is
 /// stale or the click hits nothing.
+#[cfg(feature = "typst")]
 pub fn jump_from_click_impl(
     cache: &PreviewCache,
     gen: u64,
@@ -429,6 +513,7 @@ pub fn jump_from_click_impl(
 
 /// Source offset -> rendered position(s). Empty when the generation is stale
 /// or the offset is not rendered.
+#[cfg(feature = "typst")]
 pub fn jump_from_cursor_impl(cache: &PreviewCache, gen: u64, byte: usize) -> Vec<PagePoint> {
     let Ok(guard) = cache.inner.lock() else {
         return vec![];
@@ -452,12 +537,13 @@ pub fn jump_from_cursor_impl(cache: &PreviewCache, gen: u64, byte: usize) -> Vec
         .collect()
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "typst"))]
 fn compile_with_packages(text: String, packages: SystemPackages) -> Result<TypstResult, String> {
     let world = SingleFileWorld::detached(text, packages);
     compile_with_world(&PreviewCache::default(), world)
 }
 
+#[cfg(feature = "typst")]
 fn compile_with_world(cache: &PreviewCache, world: SingleFileWorld) -> Result<TypstResult, String> {
     let warned = typst::compile::<typst_layout::PagedDocument>(&world);
     // Warnings are out-of-band; v1 banner shows errors only. Surfacing
@@ -499,6 +585,7 @@ fn compile_with_world(cache: &PreviewCache, world: SingleFileWorld) -> Result<Ty
 
 /// Convert a `SystemTime` to a (year, month, day) tuple in UTC. Howard
 /// Hinnant's civil-from-days algorithm: ~15 lines, no `chrono`/`time` dep.
+#[cfg(feature = "typst")]
 fn utc_ymd(now: SystemTime) -> (i32, u8, u8) {
     let secs = now
         .duration_since(UNIX_EPOCH)
@@ -509,6 +596,7 @@ fn utc_ymd(now: SystemTime) -> (i32, u8, u8) {
 
 // Hinnant's civil_from_days: takes days since 1970-01-01, returns (y,m,d).
 // See http://howardhinnant.github.io/date_algorithms.html#civil_from_days.
+#[cfg(feature = "typst")]
 fn civil_from_unix_days(z: i64) -> (i32, u8, u8) {
     let z = z + 719_468;
     let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
@@ -523,7 +611,7 @@ fn civil_from_unix_days(z: i64) -> (i32, u8, u8) {
     (y as i32, m as u8, d as u8)
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "typst"))]
 mod tests {
     use super::*;
     use std::any::Any;
