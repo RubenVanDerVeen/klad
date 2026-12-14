@@ -1,7 +1,7 @@
 # Typst local package manager: execution report
 
 - Date: 2026-12-14
-- Branch: `feat/typst-packages` (cut from `main` at `8493817`, 6 commits)
+- Branch: `feat/typst-packages` (cut from `main` at `8493817`, ten commits)
 - Status: **DONE** (all automated verification green on both sides; the optional GUI smoke was not run in this headless environment, see Unverified items)
 - Spec: [2026-12-14-typst-package-manager-design.md](2026-12-14-typst-package-manager-design.md)
 - Plan: [2026-12-14-typst-package-manager-plan.md](2026-12-14-typst-package-manager-plan.md)
@@ -37,6 +37,10 @@ file-association changes.
 | `02d7565` | feat | typst | add Typst packages dialog (Task 3) |
 | `3113ce4` | docs | typst | document the Typst package manager (Task 4) |
 | `1619d0a` | chore | repo | apply structure-review quick fixes |
+| `46ac182` | docs | choices | record typst package manager scope decision (close-out docs commit) |
+| `0d44ef8` | docs | reports | add execution report for typst-package-manager (close-out docs commit) |
+| `810f2ba` | docs | readme | surface the Typst package manager in the feature summary (close-out docs commit) |
+| (this commit) | docs | reports | docs(reports): list close-out commits in typst-package-manager report (report-count correction, close-out docs commit) |
 
 Branch base: `main` (`8493817`). Linear history, one commit per plan task. Task
 3 and Task 4 were amended in place after reviewer findings (no fix-up commits).
@@ -188,7 +192,7 @@ release cut. No release-notes file was written and no tag was created.
 | Frontend build | `npm run build` (`tsc && vite build`) | built ok, no type errors |
 | Lint | `cd src-tauri && cargo clippy --all-targets -- -D warnings` | clean |
 | Format | `cd src-tauri && cargo fmt --all -- --check` | clean |
-| History | `git log --oneline main..feat/typst-packages` | the 6 commits above |
+| History | `git log --oneline main..feat/typst-packages` | the 10 commits above |
 
 ## Skills loaded
 
