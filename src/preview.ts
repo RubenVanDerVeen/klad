@@ -99,6 +99,10 @@ let renderToken = 0;
 
 // --- error bar (built from TS; no index.html change) ----------------------
 
+/** Cross-boundary contract with the Rust stubs: see `TYPST_UNAVAILABLE` in
+ *  `src-tauri/src/typst_compile.rs` (lite builds only). Change both together. */
+const TYPST_UNAVAILABLE_MARKER = "typst-preview-unavailable";
+
 let errorBar: HTMLElement | null = null;
 
 function errorBarEl(): HTMLElement {
@@ -374,7 +378,18 @@ async function renderTypstNow(
   const token = ++renderToken;
   const proj = typstProjectProvider?.() ?? null;
   lastCompileRoot = proj?.root ?? null;
-  const result = await compileTypst(...typstCompileArgs(text, proj));
+  let result: TypstResult;
+  try {
+    result = await compileTypst(...typstCompileArgs(text, proj));
+  } catch (err) {
+    if (String(err).includes(TYPST_UNAVAILABLE_MARKER)) {
+      showErrorBar([
+        { message: "Typst preview is not available in this build.", line: null, file: null },
+      ]);
+      return;
+    }
+    throw err;
+  }
   if (!pickRender(token, renderToken)) return; // stale; a newer render is in flight
   applyTypstResult(result);
   // edit-follow: only after a clean render (an error keeps the last-good pane)

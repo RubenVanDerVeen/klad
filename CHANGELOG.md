@@ -8,6 +8,23 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-14
+
+### Added
+
+- Klad-lite build flavor: `npm run tauri build -- --no-default-features`
+  produces a much smaller binary without the Typst preview (about 4.7 MB
+  instead of 38.8 MB). Editing and syntax highlighting of `.typ` files still
+  work; the preview pane shows a "not available in this build" notice.
+
+### Changed
+
+- Smaller release binary: the release profile now uses fat LTO, a single
+  codegen unit, `opt-level = "s"`, and `panic = "abort"` (about 55.3 MB →
+  38.8 MB for the full build, roughly 30% smaller). Typst compile time stays
+  in budget: the cached release test run went 1.201s → 1.635s (1.36×), under
+  the 1.5× threshold, so no per-crate opt-level overrides were needed.
+
 ## [0.10.2] - 2026-12-14
 
 ### Added
@@ -167,3 +184,4 @@ Initial release: cross-platform Notepad replacement with live Markdown preview (
 [0.10.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.10.0
 [0.10.1]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.10.1
 [0.10.2]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.10.2
+[0.11.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.11.0

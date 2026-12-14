@@ -1,10 +1,14 @@
 [package]
 name = "klad"
-version = "0.10.2"
+version = "0.11.0"
 edition = "2021"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+
+[features]
+default = ["typst"]
+typst = ["dep:typst", "dep:typst-assets", "dep:typst-svg", "dep:typst-layout", "dep:typst-kit", "dep:typst-ide"]
 
 [dependencies]
 tauri = { version = "2", features = ["protocol-asset"] }
@@ -14,13 +18,19 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 encoding_rs = "0.8"
 chardetng = "0.1"
-typst = "0.15.1"
-typst-assets = { version = "0.15.1", features = ["fonts"] }
-typst-svg = "0.15.1"
-typst-layout = "0.15.1"
-typst-kit = { version = "0.15.1", features = ["system-packages", "universe-packages", "system-downloader"] }
-typst-ide = "0.15.1"
+typst = { version = "0.15.1", optional = true }
+typst-assets = { version = "0.15.1", features = ["fonts"], optional = true }
+typst-svg = { version = "0.15.1", optional = true }
+typst-layout = { version = "0.15.1", optional = true }
+typst-kit = { version = "0.15.1", features = ["system-packages", "universe-packages", "system-downloader"], optional = true }
+typst-ide = { version = "0.15.1", optional = true }
 
 [profile.release]
 strip = true
-lto = "thin"
+lto = true
+codegen-units = 1
+opt-level = "s"
+panic = "abort"
+
+[lints.clippy]
+all = "warn"

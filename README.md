@@ -47,6 +47,10 @@ embedded `typst` compiler runs as you type and renders one SVG per page.
 Compile errors appear on a slim bar atop the preview pane while the last good
 preview stays visible.
 
+Not available in klad-lite builds (`--no-default-features`): the preview
+pane then shows a notice instead. Editing, saving, and syntax highlighting
+of `.typ` files keep working.
+
 ### Zoom
 
 The Typst preview zooms on its own, independent of the editor zoom:
@@ -125,6 +129,7 @@ npm run tauri dev    # run
 npm test             # frontend tests
 cd src-tauri && cargo test   # backend tests
 npm run tauri build  # local installer
+npm run tauri build -- --no-default-features  # klad-lite: no Typst preview, much smaller
 ```
 
 Releases: push a `v*` tag; CI builds Windows + Linux artifacts into a draft GitHub release.

@@ -18,3 +18,5 @@
 | 2026-12-12 | Jump offsets are UTF-8 bytes across the IPC boundary | active | [2026-12-12-utf8-offsets-ipc-decision.md](2026-12-12-utf8-offsets-ipc-decision.md) |
 | 2026-12-12 | Jump into an imported file opens or switches to that tab | active | [2026-12-12-typst-import-jump-tab-decision.md](2026-12-12-typst-import-jump-tab-decision.md) |
 | 2026-12-14 | Typst zoom bar: sticky top strip in #preview, no wrapper column, no Rust gesture work | active | [2026-12-14-preview-zoom-bar-top-strip-decision.md](2026-12-14-preview-zoom-bar-top-strip-decision.md) |
+| 2026-12-14 | Release profile: fat LTO, one codegen unit, opt-level s, panic abort; no per-crate overrides | active | [2026-12-14-release-profile-slimming-decision.md](2026-12-14-release-profile-slimming-decision.md) |
+| 2026-12-14 | Typst stack is a default-on cargo feature; klad-lite builds without the preview | active | [2026-12-14-typst-cargo-feature-gate-decision.md](2026-12-14-typst-cargo-feature-gate-decision.md) |
