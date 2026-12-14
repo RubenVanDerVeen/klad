@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+### Added
+
+- File menu: "Recent Folders" submenu with the 10 most recently opened workspace folders; picking an entry switches the workspace, and missing folders are pruned with a status-bar note.
+
 ## [0.11.0] - 2026-12-14
 
 ### Added

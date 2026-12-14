@@ -95,6 +95,14 @@ body {
   color: var(--fg-muted);
   min-height: 18px;
 }
+#sb-msg {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.7;
+}
 dialog {
   border: 1px solid var(--border);
   border-radius: 6px;
