@@ -11,6 +11,7 @@ export function initStatusBar(cb: {
 }): void {
   const bar = document.getElementById("statusbar")!;
   bar.innerHTML = `
+    <span id="sb-msg"></span>
     <span id="sb-pos">Ln 1, Col 1</span>
     <span class="sb-spacer"></span>
     <select id="sb-encoding" title="Encoding (applied on save)">
@@ -49,4 +50,18 @@ export function setEol(eol: string): void {
 
 export function setZoomDisplay(pct: number): void {
   zoom.textContent = `${pct}%`;
+}
+
+let flashTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Show a transient message in #sb-msg; auto-clears after 4 s. */
+export function flashStatus(message: string): void {
+  const el = document.getElementById("sb-msg");
+  if (!el) return;
+  el.textContent = message;
+  if (flashTimer !== undefined) clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => {
+    el.textContent = "";
+    flashTimer = undefined;
+  }, 4000);
 }
