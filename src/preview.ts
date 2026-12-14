@@ -101,7 +101,7 @@ let renderToken = 0;
 
 /** Cross-boundary contract with the Rust stubs: see `TYPST_UNAVAILABLE` in
  *  `src-tauri/src/typst_compile.rs` (lite builds only). Change both together. */
-const TYPST_UNAVAILABLE_MARKER = "typst-preview-unavailable";
+export const TYPST_UNAVAILABLE_MARKER = "typst-preview-unavailable";
 
 let errorBar: HTMLElement | null = null;
 

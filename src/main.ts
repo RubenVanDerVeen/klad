@@ -15,6 +15,7 @@ import {
   type JumpTarget,
 } from "./fileio";
 import { MenuHandles, setupMenu, syncRecentFolders } from "./menu";
+import { openPackagesDialog } from "./packages";
 import { loadSession, saveSession, Session, toSession } from "./session";
 import { clampFontSize, clampZoom, loadSettings, saveSettings, Settings } from "./settings";
 import { flashStatus, initStatusBar, setCursor, setEncoding, setEol, setZoomDisplay } from "./statusbar";
@@ -567,6 +568,12 @@ try {
         const prev = prevTab(coll);
         if (prev.activeId && prev.activeId !== coll.activeId) switchToTab(prev.activeId);
       },
+      managePackages: () =>
+        openPackagesDialog({
+          onPackagesChanged: () => {
+            if (isPreviewVisible()) renderPreviewNow(getText(activeTab().view));
+          },
+        }),
     },
     settings.wrap,
     settings.theme === "dark",

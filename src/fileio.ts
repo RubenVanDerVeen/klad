@@ -62,6 +62,50 @@ export function compileTypst(
   return invoke<TypstResult>("compile_typst", { text, path, root, overrides });
 }
 
+export interface PackageInfo {
+  namespace: string;
+  name: string;
+  version: string;
+  origin: string | null;
+  description: string | null;
+}
+
+export interface PullResult {
+  namespace: string;
+  name: string;
+  version: string;
+  ok: boolean;
+  message: string;
+}
+
+export function listPackages(): Promise<PackageInfo[]> {
+  return invoke<PackageInfo[]>("list_packages");
+}
+
+export function addPackage(url: string, namespace: string): Promise<PackageInfo> {
+  return invoke<PackageInfo>("add_package", { url, namespace });
+}
+
+export function pullPackage(
+  namespace: string,
+  name: string,
+  version: string,
+): Promise<string> {
+  return invoke<string>("pull_package", { namespace, name, version });
+}
+
+export function pullAllPackages(): Promise<PullResult[]> {
+  return invoke<PullResult[]>("pull_all_packages");
+}
+
+export function removePackage(
+  namespace: string,
+  name: string,
+  version: string,
+): Promise<void> {
+  return invoke<void>("remove_package", { namespace, name, version });
+}
+
 export function typstJumpFromClick(
   gen: number,
   page: number,

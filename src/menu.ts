@@ -30,6 +30,7 @@ export interface MenuActions {
   prevTab(): void;
   onOpenFolder(): void;
   onCloseFolder(): void;
+  managePackages(): void;
 }
 
 export interface MenuHandles {
@@ -52,6 +53,7 @@ export async function setupMenu(
       await MenuItem.new({ id: "open", text: "Open…", accelerator: "CmdOrCtrl+O", action: actions.openFile }),
       await MenuItem.new({ id: "openFolder", text: "Open Folder…", accelerator: "CmdOrCtrl+Shift+O", action: actions.onOpenFolder }),
       await MenuItem.new({ id: "closeFolder", text: "Close Folder", action: actions.onCloseFolder }),
+      await MenuItem.new({ id: "packages", text: "Typst packages…", action: actions.managePackages }),
       recentsMenu,
       await MenuItem.new({ id: "save", text: "Save", accelerator: "CmdOrCtrl+S", action: actions.saveFile }),
       await MenuItem.new({ id: "saveAs", text: "Save As…", accelerator: "CmdOrCtrl+Shift+S", action: actions.saveFileAs }),
