@@ -21,3 +21,4 @@
 | 2026-12-14 | Release profile: fat LTO, one codegen unit, opt-level s, panic abort; no per-crate overrides | active | [2026-12-14-release-profile-slimming-decision.md](2026-12-14-release-profile-slimming-decision.md) |
 | 2026-12-14 | Typst stack is a default-on cargo feature; klad-lite builds without the preview | active | [2026-12-14-typst-cargo-feature-gate-decision.md](2026-12-14-typst-cargo-feature-gate-decision.md) |
 | 2026-12-14 | Recent Folders: separate MRU storage key, live submenu rebuild, lazy prune-on-click | active | [2026-12-14-recent-folders-mru-decision.md](2026-12-14-recent-folders-mru-decision.md) |
+| 2026-12-14 | Typst package manager: git via shell-out | active | [2026-12-14-typst-package-manager-git-shell-decision.md](2026-12-14-typst-package-manager-git-shell-decision.md) |

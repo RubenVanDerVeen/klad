@@ -122,6 +122,21 @@ clean error in the preview error bar.
 - Fonts are the embedded Typst set, not your system fonts.
 - No PDF export.
 
+## Typst packages
+
+Manage local Typst packages from **File → Typst packages…**: paste a git URL to
+clone a package into Typst's package directory, pull the latest changes with
+git, or remove packages. The repository needs a `typst.toml` at its root; the
+namespace defaults to `local`:
+
+```typst
+#import "@local/hello:0.1.0": hello
+#hello()
+```
+
+Adding, pulling, or removing a package recompiles the preview immediately.
+Requires git on your PATH.
+
 ## Development
 
 ```sh
