@@ -380,7 +380,7 @@ pub fn compile_typst(
 /// Lite-build stub: the preview frontend matches `TYPST_UNAVAILABLE`.
 #[cfg(not(feature = "typst"))]
 #[tauri::command(async)]
-#[allow(dead_code)]
+#[allow(dead_code)] // Tauri generates a parallel command wrapper; this symbol is reachable only via invoke_handler
 #[allow(unused_variables)]
 pub fn compile_typst(
     state: tauri::State<'_, PreviewCache>,
@@ -409,7 +409,7 @@ pub fn typst_jump_from_click(
 /// Lite-build stub: the preview frontend matches `TYPST_UNAVAILABLE`.
 #[cfg(not(feature = "typst"))]
 #[tauri::command(async)]
-#[allow(dead_code)]
+#[allow(dead_code)] // Tauri generates a parallel command wrapper; this symbol is reachable only via invoke_handler
 #[allow(unused_variables)]
 pub fn typst_jump_from_click(
     state: tauri::State<'_, PreviewCache>,
@@ -436,7 +436,7 @@ pub fn typst_jump_from_cursor(
 /// Lite-build stub: the preview frontend matches `TYPST_UNAVAILABLE`.
 #[cfg(not(feature = "typst"))]
 #[tauri::command(async)]
-#[allow(dead_code)]
+#[allow(dead_code)] // Tauri generates a parallel command wrapper; this symbol is reachable only via invoke_handler
 #[allow(unused_variables)]
 pub fn typst_jump_from_cursor(
     state: tauri::State<'_, PreviewCache>,
