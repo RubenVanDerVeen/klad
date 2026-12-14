@@ -117,7 +117,7 @@ describe("typst preview structure", () => {
     expect(label.textContent).toBe("Fit");
   });
 
-  it("zooms with the corner controls and ctrl+wheel", async () => {
+  it("zooms with the zoom bar controls and ctrl+wheel", async () => {
     vi.mocked(invoke).mockResolvedValue(result);
     renderPreviewNow("#typst");
     await vi.waitFor(() => {
