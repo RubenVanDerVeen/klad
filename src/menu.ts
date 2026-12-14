@@ -36,6 +36,7 @@ export interface MenuHandles {
   wrapItem: CheckMenuItem;
   previewItem: CheckMenuItem;
   sidebarItem: CheckMenuItem;
+  recentsMenu: Submenu;
 }
 
 export async function setupMenu(
@@ -43,6 +44,7 @@ export async function setupMenu(
   initialWrap: boolean,
   initialThemeDark: boolean,
 ): Promise<MenuHandles> {
+  const recentsMenu = await Submenu.new({ text: "Recent Folders", items: [] });
   const fileMenu = await Submenu.new({
     text: "File",
     items: [
@@ -50,6 +52,7 @@ export async function setupMenu(
       await MenuItem.new({ id: "open", text: "Open…", accelerator: "CmdOrCtrl+O", action: actions.openFile }),
       await MenuItem.new({ id: "openFolder", text: "Open Folder…", accelerator: "CmdOrCtrl+Shift+O", action: actions.onOpenFolder }),
       await MenuItem.new({ id: "closeFolder", text: "Close Folder", action: actions.onCloseFolder }),
+      recentsMenu,
       await MenuItem.new({ id: "save", text: "Save", accelerator: "CmdOrCtrl+S", action: actions.saveFile }),
       await MenuItem.new({ id: "saveAs", text: "Save As…", accelerator: "CmdOrCtrl+Shift+S", action: actions.saveFileAs }),
       await PredefinedMenuItem.new({ item: "Separator" }),
@@ -145,5 +148,27 @@ export async function setupMenu(
 
   const menu = await Menu.new({ items: [fileMenu, editMenu, viewMenu, tabsMenu, formatMenu] });
   await menu.setAsAppMenu();
-  return { wrapItem, previewItem, sidebarItem };
+  return { wrapItem, previewItem, sidebarItem, recentsMenu };
+}
+
+/**
+ * Rebuild the items of a Recent Folders submenu from `folders`.
+ * Empty list shows a single disabled placeholder. Item actions call
+ * onPick(dir); they are baked at construction, hence the full rebuild.
+ */
+export async function syncRecentFolders(
+  sub: Submenu,
+  folders: string[],
+  onPick: (dir: string) => void,
+): Promise<void> {
+  for (const item of await sub.items()) {
+    await sub.remove(item);
+  }
+  if (folders.length === 0) {
+    await sub.append(await MenuItem.new({ text: "No recent folders", enabled: false }));
+    return;
+  }
+  for (const dir of folders) {
+    await sub.append(await MenuItem.new({ text: dir, action: () => onPick(dir) }));
+  }
 }
