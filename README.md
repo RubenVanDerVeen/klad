@@ -10,6 +10,7 @@ Simple cross-platform Notepad replacement (Windows + Linux) with live Markdown p
 - Encodings: UTF-8 (±BOM), UTF-16 LE/BE, legacy (windows-125x); CRLF/LF switching
 - Live split Markdown preview (GFM) for `.md` files - KaTeX math (`$...$` / `$$...$$`), Mermaid diagrams, interactive function plots (` ```plot `), two-column layouts (` ```columns `), image scaling (`{N%}`), relative image paths resolved against the open file, and YAML frontmatter rendered as a table
 - Live Typst preview (embedded `typst` compile, SVG per page) for `.typ`/`.typst` files - full package support (`@preview` download + local packages), see [Typst preview](#typst-preview)
+- **Typst packages** - manage local packages from **File → Typst packages…**: add by git URL, pull updates, remove; see [Typst packages](#typst-packages)
 - Multi-file projects via `File > Open Folder…` - sidebar file tree; Typst `#import`/`#include` and assets (e.g. `#image`) resolve against the folder, including unsaved edits in other tabs
 - **Recent Folders** - the File menu lists your 10 most recently opened workspace folders; picking one switches the workspace instantly. Folders that no longer exist are pruned from the list with a note in the status bar.
 - Resizable sidebar and preview columns (drag the handles between panes, double-click to reset) and `View > Toggle Sidebar` to collapse the tree; widths persist across restarts
@@ -114,6 +115,9 @@ Example: `~/.local/share/typst/packages/local/mylib/0.2.0/` is imported as
 
 Offline, cached packages keep working; an uncached `@preview` import shows a
 clean error in the preview error bar.
+
+Klad can add, pull, and remove these local packages for you: see
+[Typst packages](#typst-packages).
 
 ### Limitations
 
