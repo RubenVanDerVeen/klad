@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-14
+
 ### Added
 
 - Typst local package manager (File → Typst packages…): list packages in
@@ -198,3 +200,4 @@ Initial release: cross-platform Notepad replacement with live Markdown preview (
 [0.10.2]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.10.2
 [0.11.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.11.0
 [0.12.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.12.0
+[0.13.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.13.0
