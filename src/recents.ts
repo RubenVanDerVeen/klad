@@ -33,6 +33,7 @@ function persist(folders: string[]): void {
   }
 }
 
+/** Load the MRU list; [] when absent or invalid. */
 export function loadRecentFolders(): string[] {
   try {
     const raw =

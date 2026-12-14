@@ -4,6 +4,7 @@ let pos: HTMLElement;
 let enc: HTMLSelectElement;
 let eolSel: HTMLSelectElement;
 let zoom: HTMLElement;
+let flashTimer: ReturnType<typeof setTimeout> | undefined;
 
 export function initStatusBar(cb: {
   onEncodingChange(enc: string): void;
@@ -51,8 +52,6 @@ export function setEol(eol: string): void {
 export function setZoomDisplay(pct: number): void {
   zoom.textContent = `${pct}%`;
 }
-
-let flashTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** Show a transient message in #sb-msg; auto-clears after 4 s. */
 export function flashStatus(message: string): void {
