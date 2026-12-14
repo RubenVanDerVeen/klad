@@ -11,7 +11,7 @@ Klad is a cross-platform Notepad replacement for Windows and Linux with live Mar
 - **Encoding:** editor buffers are always LF-normalized; EOL conversion happens only during save.
 - **Labels:** encoding labels cross the Rust/TypeScript boundary verbatim.
 - **Editor:** line numbers for every file type; Typst and Markdown syntax highlighting via `src/highlight.ts`.
-- **Preview:** Markdown uses `marked` + `dompurify`; Typst uses embedded compilation and SVG output; CSV renders a table via `src/csv.ts` (frontend parse, no IPC). The Typst preview keeps its own zoom (fit-width default) and scroll position, jumps to the source on click, and to the cursor's rendered position on Ctrl+J.
+- **Preview:** Markdown uses `marked` + `dompurify`; Typst uses embedded compilation and SVG output; CSV renders a table via `src/csv.ts` (frontend parse, no IPC). The Typst preview keeps its own zoom (fit-width default, with the controls in a bar pinned to the top of the preview pane) and scroll position, jumps to the source on click, and to the cursor's rendered position on Ctrl+J.
 - **UI:** native DOM and `<dialog>`; do not introduce React or Svelte.
 - **Tests:** `npm test` and `cd src-tauri && cargo test`.
 

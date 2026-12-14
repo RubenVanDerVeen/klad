@@ -21,3 +21,9 @@ Any new preview chrome must follow the TS-built, `isConnected`-invalidated, lazi
 ## Revisit when
 
 The markdown preview gains its own chrome (then generalize the class scoping), or index.html gains a real preview column (then this structure is superseded).
+
+Superseded in part 2026-12-14: the zoom bar is now the first content child of
+`#preview` (after the error bar), prepended so a sticky top strip can pin;
+every other clause (TS-built, `isConnected` invalidated, lazily recreated, no
+`index.html` change) is unchanged. Source:
+docs/artifacts/features/preview-zoom-bar/2026-12-14-preview-zoom-bar-design.md.

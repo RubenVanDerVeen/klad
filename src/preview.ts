@@ -236,7 +236,7 @@ function nudgePreviewZoom(delta: number): void {
 }
 
 function onPreviewWheel(e: WheelEvent): void {
-  if (!e.ctrlKey) return;
+  if (!e.ctrlKey || previewKind !== "typ") return;
   e.preventDefault();
   nudgePreviewZoom(e.deltaY < 0 ? 10 : -10);
 }
@@ -340,7 +340,7 @@ function buildZoomBar(): HTMLElement {
 function ensureZoomBar(pane: HTMLElement): HTMLElement {
   if (zoomBarEl?.isConnected) return zoomBarEl;
   zoomBarEl = buildZoomBar();
-  pane.appendChild(zoomBarEl);
+  pane.prepend(zoomBarEl);
   refreshZoomUI();
   return zoomBarEl;
 }

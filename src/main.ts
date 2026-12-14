@@ -240,7 +240,7 @@ document.getElementById("editor")!.addEventListener(
   { passive: false },
 );
 
-// Preview zoom: Ctrl+wheel + corner controls over the Typst preview pane.
+// Preview zoom: Ctrl+wheel + top bar controls over the Typst preview pane.
 initPreviewZoom();
 
 // Preview click-to-jump: clicking rendered text jumps to the source.

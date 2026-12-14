@@ -54,7 +54,7 @@ describe("typst preview structure", () => {
     setPreviewVisible(true);
   });
 
-  it("nests pages in .typst-doc and appends the zoom bar last", async () => {
+  it("nests pages in .typst-doc and prepends the zoom bar first", async () => {
     vi.mocked(invoke).mockResolvedValue({ ...result, pages: ["<svg/>", "<svg/>"] });
     renderPreviewNow("#typst");
     await vi.waitFor(() => {
@@ -66,7 +66,8 @@ describe("typst preview structure", () => {
       "typst-page",
     ]);
     const preview = document.querySelector<HTMLElement>("#preview")!;
-    expect(preview.lastElementChild?.classList.contains("typst-zoom")).toBe(true);
+    expect(preview.firstElementChild?.classList.contains("typst-zoom")).toBe(true);
+    expect(preview.lastElementChild?.classList.contains("typst-zoom")).toBe(false);
   });
 
   it("drops the typst-preview scope on a markdown render", async () => {
@@ -94,7 +95,29 @@ describe("typst preview structure", () => {
     expect(preview.hasAttribute("hidden")).toBe(true);
   });
 
-  it("zooms with the corner controls and ctrl+wheel", async () => {
+  it("ignores ctrl+wheel over a markdown preview", async () => {
+    vi.mocked(invoke).mockResolvedValue(result);
+    renderPreviewNow("#typst");
+    await vi.waitFor(() => {
+      expect(document.querySelector("#preview .typst-zoom")).not.toBeNull();
+    });
+    initPreviewZoom(); // wires the wheel handler
+    setPreviewKind("md");
+    const preview = document.getElementById("preview")!;
+    const label = preview.querySelector(".typst-zoom-label")!;
+    expect(label.textContent).toBe("Fit");
+    const ev = new WheelEvent("wheel", {
+      ctrlKey: true,
+      deltaY: -100,
+      bubbles: true,
+      cancelable: true,
+    });
+    preview.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(false);
+    expect(label.textContent).toBe("Fit");
+  });
+
+  it("zooms with the zoom bar controls and ctrl+wheel", async () => {
     vi.mocked(invoke).mockResolvedValue(result);
     renderPreviewNow("#typst");
     await vi.waitFor(() => {

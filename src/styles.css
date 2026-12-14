@@ -439,19 +439,19 @@ body.pane-resizing { cursor: col-resize; user-select: none; }
 [data-theme="dark"] .typst-page {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
 }
+/* Typst zoom bar: sticky full-bleed strip atop the preview pane */
 .typst-zoom {
   position: sticky;
-  bottom: 12px;
-  margin-left: auto;
-  margin-top: auto;
-  width: max-content;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  margin: 0 -16px;
   display: flex;
   gap: 2px;
-  padding: 4px;
+  padding: 4px 8px 4px 16px;
   background: #ffffff;
-  border: 1px solid #d9d9de;
-  border-radius: 6px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  border-bottom: 1px solid #d9d9de;
+  user-select: none;
 }
 [data-theme="dark"] .typst-zoom {
   background: #232327;

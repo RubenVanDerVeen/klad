@@ -8,6 +8,18 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+### Added
+
+- Typst preview zoom controls as a slim bar pinned to the top of the preview
+  pane (typst.app style), no longer scrolling away with the document.
+
+### Fixed
+
+- The preview zoom bar used to move with the paper when panning a zoomed
+  document horizontally.
+- Ctrl+wheel over a Markdown or CSV preview silently changed the persisted
+  Typst zoom; it is now ignored outside the Typst preview.
+
 ## [0.10.1] - 2026-12-13
 
 ### Fixed
