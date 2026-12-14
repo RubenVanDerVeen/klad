@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod fs_cmds;
+mod pkg_cmds;
 mod typst_compile;
 
 use serde::Serialize;
@@ -37,7 +38,12 @@ fn main() {
             fs_cmds::get_startup_file,
             typst_compile::compile_typst,
             typst_compile::typst_jump_from_click,
-            typst_compile::typst_jump_from_cursor
+            typst_compile::typst_jump_from_cursor,
+            pkg_cmds::list_packages,
+            pkg_cmds::add_package,
+            pkg_cmds::pull_package,
+            pkg_cmds::pull_all_packages,
+            pkg_cmds::remove_package
         ])
         .run(tauri::generate_context!())
         .expect("error while running Klad");
