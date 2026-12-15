@@ -1,4 +1,4 @@
-import { renderMarkdown } from "./render";
+import { renderMarkdown } from "./markdown";
 import {
   compileTypst,
   typstJumpFromClick,

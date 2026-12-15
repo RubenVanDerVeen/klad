@@ -236,6 +236,18 @@ dialog {
   color: #f87171;
 }
 
+/* Citation + wikilink chips (shared schets grammar; inert anchors - klad
+   has no click resolution for them). */
+#preview .cite,
+#preview .wl {
+  font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+  font-size: 0.85em;
+  padding: 0.05em 0.4em;
+  border-radius: 4px;
+  background: rgba(128, 128, 128, 0.18);
+  text-decoration: none;
+}
+
 /* Typst error bar: slim sticky strip atop the preview pane */
 #preview-error {
   position: sticky;

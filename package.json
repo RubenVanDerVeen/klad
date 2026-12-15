@@ -24,7 +24,7 @@
     "dompurify": "^3.4.12",
     "function-plot": "^1.25.4",
     "katex": "^0.18.7",
-    "marked": "^15.0.12",
+    "marked": "^18.0.5",
     "marked-katex-extension": "^5.1.13",
     "mermaid": "^11.17.2",
     "plotly.js-gl3d-dist-min": "^4.1.2",
