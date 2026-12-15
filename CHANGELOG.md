@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 ### Known issues
 
 - Plot fences containing valid-but-non-object JSON (e.g. `[1,2]`) render an empty chart instead of a plot error; the object gate belongs in schets and is pinned here as a skipped test until that fix lands.
+
 ## [0.13.0] - 2026-12-14
 
 ### Added

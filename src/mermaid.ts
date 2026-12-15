@@ -3,8 +3,7 @@
 // theme decision: schets takes an explicit theme, klad reads it off
 // <html data-theme>. klad's mapping keeps undefined -> "default" (schets
 // inverts that default), and klad owns the data-theme observer.
-import { applyMermaidTheme as apply, type MermaidTheme } from "schets/mermaid";
-import { renderMermaidBlocks } from "schets/mermaid";
+import { applyMermaidTheme as apply, renderMermaidBlocks, type MermaidTheme } from "schets/mermaid";
 
 export { renderMermaidBlocks };
 
