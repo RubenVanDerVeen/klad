@@ -8,6 +8,22 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+### Added
+
+- 3D plot fences: ` ```plot ` payloads with `"type": "surface" | "line" | "vector"` render via plotly (new `plotly.js-gl3d-dist-min` dependency, lazy-loaded).
+- Citation and wikilink chips (`[local:…]`, `[web:…]`, `[[…]]`) render as part of the shared schets grammar (inert anchors - klad adds no click resolution).
+- MIT license.
+
+### Changed
+
+- Markdown, mermaid and plot rendering now come from the shared [schets](https://www.npmjs.com/package/schets) package (one grammar with hermes-console); the hand-rolled `src/render.ts` and `src/rich-blocks.ts` are gone.
+- `marked` 15 → 18.
+- Sanitization now uses schets' DOMPurify allowlist; the dead `target` attribute is no longer allowed.
+- Plot and mermaid error/theme semantics unified with schets (case-insensitive fence keywords, multiline `$$` display math, single-sourced plot colors, 500-entry render cache).
+
+### Known issues
+
+- Plot fences containing valid-but-non-object JSON (e.g. `[1,2]`) render an empty chart instead of a plot error; the object gate belongs in schets and is pinned here as a skipped test until that fix lands.
 ## [0.13.0] - 2026-12-14
 
 ### Added

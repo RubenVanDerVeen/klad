@@ -8,7 +8,7 @@ Simple cross-platform Notepad replacement (Windows + Linux) with live Markdown p
 - Find/replace, go-to-line, word wrap, zoom, font choice
 - Line numbers in the gutter for every file type, plus syntax highlighting for Typst and Markdown source
 - Encodings: UTF-8 (±BOM), UTF-16 LE/BE, legacy (windows-125x); CRLF/LF switching
-- Live split Markdown preview (GFM) for `.md` files - KaTeX math (`$...$` / `$$...$$`), Mermaid diagrams, interactive function plots (` ```plot `), two-column layouts (` ```columns `), image scaling (`{N%}`), relative image paths resolved against the open file, and YAML frontmatter rendered as a table
+- Live split Markdown preview (GFM) for `.md` files - KaTeX math (`$...$` / `$$...$$`), Mermaid diagrams, interactive 2D function plots (` ```plot `) and 3D surface/line/vector plots (` ```plot ` with `"type": "surface" | "line" | "vector"`, rendered with plotly), two-column layouts (` ```columns `), image scaling (`{N%}`), citation and wikilink chips (`[local:…]` / `[[…]]`), relative image paths resolved against the open file, and YAML frontmatter rendered as a table - all via the shared [schets](https://www.npmjs.com/package/schets) note-syntax package
 - Live Typst preview (embedded `typst` compile, SVG per page) for `.typ`/`.typst` files - full package support (`@preview` download + local packages), see [Typst preview](#typst-preview)
 - **Typst packages** - manage local packages from **File → Typst packages…**: add by git URL, pull updates, remove; see [Typst packages](#typst-packages)
 - Multi-file projects via `File > Open Folder…` - sidebar file tree; Typst `#import`/`#include` and assets (e.g. `#image`) resolve against the folder, including unsaved edits in other tabs
@@ -165,4 +165,3 @@ Releases: push a `v*` tag; CI builds Windows + Linux artifacts into a draft GitH
 ## License
 
 MIT - see [LICENSE](LICENSE).
-
