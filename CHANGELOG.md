@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-15
+
 ### Added
 
 - 3D plot fences: ` ```plot ` payloads with `"type": "surface" | "line" | "vector"` render via plotly (new `plotly.js-gl3d-dist-min` dependency, lazy-loaded).
@@ -218,3 +220,4 @@ Initial release: cross-platform Notepad replacement with live Markdown preview (
 [0.11.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.11.0
 [0.12.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.12.0
 [0.13.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.13.0
+[0.14.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.14.0
