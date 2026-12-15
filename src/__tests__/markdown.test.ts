@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { renderMarkdown } from "../render";
+import { createRenderer } from "schets/render";
+import { renderMarkdown } from "../markdown";
 
 describe("renderMarkdown", () => {
   it("renders GFM tables", () => {
@@ -139,5 +140,33 @@ describe("renderMarkdown", () => {
     expect(html).toContain("<hr>");
     expect(html).toContain("<p>some text</p>");
     expect(html).not.toContain("frontmatter");
+  });
+});
+
+describe("schets migration pins", () => {
+  it("renders frontmatter as a table only when klad enables the flag", () => {
+    const md = "---\ntitle: Notes\n---\n\nBody";
+    expect(renderMarkdown(md)).toContain('<table class="frontmatter">');
+    const plain = createRenderer().renderMarkdown(md);
+    expect(plain).not.toContain('class="frontmatter"');
+  });
+
+  it("strips the target attribute from raw anchor HTML", () => {
+    const html = renderMarkdown('<a target="_blank" href="https://example.com">x</a>');
+    expect(html).toContain('href="https://example.com"');
+    expect(html).not.toContain("target=");
+  });
+
+  it("renders citation chips", () => {
+    const html = renderMarkdown("see [local:foo]");
+    expect(html).toContain('class="cite cite-local"');
+    expect(html).toContain('data-kind="local"');
+    expect(html).toContain('data-id="foo"');
+  });
+
+  it("renders wikilink chips", () => {
+    const html = renderMarkdown("see [[Some Note]]");
+    expect(html).toContain('class="wl"');
+    expect(html).toContain('data-wl-target="Some Note"');
   });
 });
