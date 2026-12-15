@@ -96,7 +96,7 @@ klad/
 ├── src/                         ← TypeScript frontend (vanilla, CodeMirror 6)
 │   ├── main.ts                  ← entry / orchestration
 │   ├── __tests__/               ← vitest
-│   └── *.ts                     ← document, editor, fileio, menu, preview, render, settings, statusbar, dialogs
+│   └── *.ts                     ← document, editor, fileio, menu, preview, markdown, mermaid, plot, settings, statusbar, dialogs
 ├── src-tauri/                   ← Rust backend + Tauri config
 │   ├── src/                     ← main.rs (command registration) + fs_cmds.rs (file/encoding logic + tests)
 │   ├── capabilities/            ← Tauri 2 ACL (default.json)
