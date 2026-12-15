@@ -10,7 +10,8 @@ import {
   type TypstResult,
 } from "./fileio";
 import { parseCsv, sniffDelimiter } from "./csv";
-import { mountRichBlocks } from "./rich-blocks";
+import { renderMermaidBlocks } from "./mermaid";
+import { renderPlotBlocks } from "./plot";
 import { resolveImages } from "./images";
 import { loadSettings, saveSettings } from "./settings";
 
@@ -423,7 +424,8 @@ export function renderPreviewNow(
     pane().innerHTML = renderMarkdown(text);
   });
   resolveImages(pane(), previewBaseDir);
-  void mountRichBlocks(pane()); // fire-and-forget; guards detached nodes itself
+  void renderMermaidBlocks(pane()); // fire-and-forget; schets guards detached nodes
+  void renderPlotBlocks(pane()); // 2D function-plot + 3D (plotly) payloads
 }
 
 const updatePreviewMd = debounce(renderPreviewNow, 150);

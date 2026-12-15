@@ -236,6 +236,64 @@ dialog {
   color: #f87171;
 }
 
+/* Plot chrome from schets/plot: wrapper, legend chips, toggle, reset.
+   Ported from hermes-console app.css; the legend floats over the chart
+   without blocking function-plot's drag/zoom (pointer-events: none). */
+#preview .plot-wrap {
+  position: relative;
+}
+#preview .plot-legend {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  display: flex;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+  max-width: 70%;
+  font-size: 11px;
+  color: var(--fg-muted);
+  background: var(--panel-bg);
+  border-radius: 4px;
+  padding: 4px 6px;
+  pointer-events: none;
+}
+#preview .plot-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+#preview .plot-chip-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+#preview .plot-legend-toggle {
+  pointer-events: auto;
+  background: none;
+  border: none;
+  color: var(--fg-muted);
+  cursor: pointer;
+  padding: 0 2px;
+  font-size: 11px;
+  line-height: 1;
+}
+#preview .plot-legend.collapsed .plot-chip {
+  display: none;
+}
+/* The 2D path styles the reset button inline; the 3D mounts do not - give it
+   the same chrome here. */
+#preview .plot-reset {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  font-size: 11px;
+  padding: 2px 6px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
 /* Citation + wikilink chips (shared schets grammar; inert anchors - klad
    has no click resolution for them). */
 #preview .cite,
