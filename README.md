@@ -161,3 +161,8 @@ Releases: push a `v*` tag; CI builds Windows + Linux artifacts into a draft GitH
   skill system: brainstorm > spec > plan > subagent execution > review.
   See the [skills repo](https://github.com/RubenVanDerVeen/skills) and
   [how the workflow is organized](https://github.com/RubenVanDerVeen/skills/blob/main/docs/workflows/workflow.md).
+
+## License
+
+MIT - see [LICENSE](LICENSE).
+
