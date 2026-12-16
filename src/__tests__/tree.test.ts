@@ -116,14 +116,25 @@ describe("renderTreeRoot DOM", () => {
 
     it("re-applies the selection to rows rebuilt on expand", async () => {
       await render();
-      setSelectedPath("/proj/alpha/b.typ");
 
       const alpha = document.querySelector<HTMLElement>('[data-path="/proj/alpha"]')!;
-      alpha.click(); // expand: child rows are rebuilt from scratch
+      alpha.click(); // expand
       await vi.waitFor(() => {
         expect(document.querySelector('[data-path="/proj/alpha/b.typ"]')).toBeTruthy();
       });
 
+      // select while the row is visible
+      setSelectedPath("/proj/alpha/b.typ");
+      expect(document.querySelector<HTMLElement>('.tree-row[data-path="/proj/alpha/b.typ"]')
+        ?.classList.contains("selected")).toBe(true);
+
+      alpha.click(); // collapse: the row is removed
+      expect(document.querySelector('[data-path="/proj/alpha/b.typ"]')).toBeNull();
+
+      alpha.click(); // re-expand: the row is rebuilt from scratch
+      await vi.waitFor(() => {
+        expect(document.querySelector('[data-path="/proj/alpha/b.typ"]')).toBeTruthy();
+      });
       const row = document.querySelector<HTMLElement>('.tree-row[data-path="/proj/alpha/b.typ"]');
       expect(row?.classList.contains("selected")).toBe(true);
     });

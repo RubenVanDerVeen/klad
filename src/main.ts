@@ -520,6 +520,7 @@ async function doSaveAs(): Promise<void> {
   try {
     await saveFile(path, getText(t.view), t.meta.encoding, t.meta.eol);
     t.meta.path = path;
+    setSelectedPath(t.meta.path);
     t.meta.dirty = false;
     void refreshTitle();
     applyPreviewMode();
