@@ -41,6 +41,7 @@ Klad is a cross-platform Notepad replacement for Windows and Linux with live Mar
 | Packaging | `src-tauri/` | Tauri configuration, ACL, bundle targets |
 | Tests | `src/__tests__/`, Rust inline tests | Frontend and backend verification |
 | Workspace | `src/workspace.ts`, `src/recents.ts`, `src/tree.ts` | Folder root state, recent folders, sidebar file tree |
+| Welcome page | `src/welcome.ts` | Empty-state welcome screen shown when no tabs are open |
 | Highlighting | `src/highlight.ts` | Syntax highlight styles for Typst and Markdown |
 | Wrap indent | `src/wrapindent.ts` | Hanging indent decorations for soft-wrapped lines |
 | Text positions | `src/textpos.ts` | UTF-16 (CodeMirror) to UTF-8 byte offset conversion |
