@@ -75,6 +75,16 @@ export function saveSession(s: Session): void {
   }
 }
 
+/** Remove the stored session (entering the welcome state: zero tabs open). */
+export function clearSession(): void {
+  try {
+    if (typeof localStorage === "undefined") return;
+    localStorage.removeItem(KEY);
+  } catch {
+    // best-effort: storage unavailable
+  }
+}
+
 export function toSession(coll: TabCollection): Session {
   const entries: SessionEntry[] = coll.tabs.map((t) => {
     const entry: SessionEntry = {

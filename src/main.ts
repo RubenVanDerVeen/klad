@@ -16,7 +16,7 @@ import {
 } from "./fileio";
 import { MenuHandles, setupMenu, syncRecentFolders } from "./menu";
 import { openPackagesDialog } from "./packages";
-import { loadSession, saveSession, Session, toSession } from "./session";
+import { clearSession, loadSession, saveSession, Session, toSession } from "./session";
 import { clampFontSize, clampZoom, loadSettings, saveSettings, Settings } from "./settings";
 import { flashStatus, initStatusBar, setCursor, setEncoding, setEol, setZoomDisplay } from "./statusbar";
 import {
@@ -50,6 +50,7 @@ import {
   TabState,
 } from "./tabs";
 import { initTabBar, renderTabs, TabView } from "./tabbar";
+import { hideWelcome, initWelcome, showWelcome } from "./welcome";
 import { dirName } from "./images";
 import {
   applyTheme as applyThemeData,
@@ -148,10 +149,8 @@ function closeFolder(): void {
   refreshTypstProvider();
 }
 
-function activeTab(): RuntimeTab {
-  const t = runtime.find((t) => t.id === coll.activeId);
-  if (!t) throw new Error("no active tab");
-  return t;
+function activeTab(): RuntimeTab | undefined {
+  return runtime.find((t) => t.id === coll.activeId);
 }
 
 function toTabViews(): TabView[] {
@@ -197,6 +196,12 @@ initStatusBar({
     paintTabBar();
   },
 });
+initWelcome({
+  onNew: () => void doNew(),
+  onOpen: () => void doOpen(),
+  onOpenFolder: () => void openFolder(),
+  onOpenRecentFolder: (dir) => void switchToRecentFolder(dir),
+});
 setZoomDisplay(settings.zoom);
 setEncoding(meta.encoding);
 setEol(meta.eol);
@@ -221,7 +226,7 @@ function openFontDialog(): void {
     applyEditorStyle();
     saveSettings(settings);
     dlg.close();
-    activeTab().view.focus();
+    activeTab()?.view.focus();
   };
   document.getElementById("btnFontCancel")!.onclick = () => dlg.close();
 }
@@ -306,15 +311,17 @@ function docKind(m: DocMeta): DocKind {
 }
 
 function applyPreviewMode(): void {
+  const t = activeTab();
+  if (!t) return; // no active tab (welcome state): nothing to preview
   const kind: "md" | "typ" | "csv" | null = isMarkdown(meta) ? "md" : isTypst(meta) ? "typ" : isCsv(meta) ? "csv" : null;
   setPreviewVisible(kind !== null);
   // setPreviewKind must run before renderPreviewNow so the sync 'md' branch
   // dispatches correctly. For 'typ' the kind is read inside the async branch.
   setPreviewKind(kind ?? "md");
   setPreviewBaseDir(meta.path ? dirName(meta.path) : null);
-  setLanguage(activeTab().view, kind ?? "none");
+  setLanguage(t.view, kind ?? "none");
   refreshTypstProvider();
-  if (kind) renderPreviewNow(getText(activeTab().view));
+  if (kind) renderPreviewNow(getText(t.view));
   void menuHandles?.previewItem.setChecked(kind !== null);
 }
 
@@ -336,8 +343,10 @@ function placeCursorAtByte(view: EditorView, byte: number): void {
 
 /** Preview click landed on a source position: put the cursor there. */
 function jumpToCodeTarget(t: JumpTarget): void {
+  const active = activeTab();
+  if (!active) return; // preview clicks cannot happen without a tab; defensive
   if (t.file === null) {
-    placeCursorAtByte(activeTab().view, t.byte);
+    placeCursorAtByte(active.view, t.byte);
     return;
   }
   const root = currentTypstProject().root;
@@ -361,7 +370,8 @@ function jumpToCodeTarget(t: JumpTarget): void {
 function jumpToPreviewFromCursor(): void {
   if (!isPreviewVisible()) return;
   if (docKind(meta) !== "typ") return;
-  const view = activeTab().view;
+  const view = activeTab()?.view;
+  if (!view) return;
   void jumpToPreview(posToUtf8(getText(view), view.state.selection.main.head));
 }
 
@@ -382,7 +392,24 @@ function switchToTab(id: string): void {
   scheduleSessionSave();
 }
 
+/** Zero tabs open: show the welcome page and neutralize the per-tab chrome. */
+function enterWelcomeState(): void {
+  showWelcome();
+  setPreviewVisible(false);
+  menuHandles?.previewItem.setChecked(false);
+  // Reset the statusbar to fresh-boot values; a blank "" label would append a
+  // stray <option> to the #sb-encoding dropdown (statusbar appends unknown labels).
+  const fresh = newDoc();
+  setEncoding(fresh.encoding);
+  setEol(fresh.eol);
+  setCursor(0, 0);
+  clearSession();
+  void appWindow.setTitle("Klad");
+  paintTabBar();
+}
+
 function appendAndActivate(tab: RuntimeTab): void {
+  hideWelcome();
   runtime.push(tab);
   coll = openTab(coll, tab);
   meta = tab.meta;
@@ -443,12 +470,12 @@ async function closeTabById(id: string): Promise<void> {
   runtime = runtime.filter((x) => x.id !== id);
   coll = closeTab(coll, id);
   if (coll.tabs.length === 0) {
-    // Never leave the editor empty.
-    appendAndActivate(createTab("", newDoc()));
+    enterWelcomeState();
     return;
   }
   // Re-bind meta to whatever is now active.
   const newActive = activeTab();
+  if (!newActive) return; // unreachable after the zero-tabs branch; defensive
   meta = newActive.meta;
   setSelectedPath(meta.path);
   showOnly(newActive.view);
@@ -495,6 +522,7 @@ async function doOpen(): Promise<void> {
 
 async function doSave(): Promise<void> {
   const t = activeTab();
+  if (!t) return; // no note open (welcome state)
   if (!t.meta.path) {
     await doSaveAs();
     return;
@@ -512,6 +540,7 @@ async function doSave(): Promise<void> {
 
 async function doSaveAs(): Promise<void> {
   const t = activeTab();
+  if (!t) return; // no note open (welcome state)
   const path = await saveDialog({
     defaultPath: t.meta.path ?? `${fileName(t.meta)}.txt`,
     filters: FILTERS,
@@ -541,9 +570,18 @@ try {
       saveFileAs: () => void doSaveAs(),
       print: () => window.print(),
       exit: () => void appWindow.close(),
-      find: () => openSearchPanel(activeTab().view),
-      replace: () => openSearchPanel(activeTab().view),
-      goToLine: () => gotoLine(activeTab().view),
+      find: () => {
+        const t = activeTab();
+        if (t) openSearchPanel(t.view);
+      },
+      replace: () => {
+        const t = activeTab();
+        if (t) openSearchPanel(t.view);
+      },
+      goToLine: () => {
+        const t = activeTab();
+        if (t) gotoLine(t.view);
+      },
       setWrap: (on) => {
         settings.wrap = on;
         for (const t of runtime) setWrap(t.view, on);
@@ -555,8 +593,15 @@ try {
       jumpToPreview: () => jumpToPreviewFromCursor(),
       chooseFont: () => openFontDialog(),
       togglePreview: (on) => {
+        const t = activeTab();
+        if (!t) {
+          // No note open: there is nothing to preview. Keep the pane hidden
+          // and revert the checkmark the menu already flipped.
+          void menuHandles?.previewItem.setChecked(false);
+          return;
+        }
         setPreviewVisible(on);
-        if (on) renderPreviewNow(getText(activeTab().view));
+        if (on) renderPreviewNow(getText(t.view));
       },
       toggleSidebar: (on) => {
         const s = getUiLayout();
@@ -567,7 +612,7 @@ try {
       chooseTheme: () => {
         void openThemeDialog({
           settings,
-          onThemeChanged: () => activeTab().view.focus(),
+          onThemeChanged: () => activeTab()?.view.focus(),
         });
       },
       closeTab: () => {
@@ -587,7 +632,8 @@ try {
       managePackages: () =>
         openPackagesDialog({
           onPackagesChanged: () => {
-            if (isPreviewVisible()) renderPreviewNow(getText(activeTab().view));
+            const t = activeTab();
+            if (isPreviewVisible() && t) renderPreviewNow(getText(t.view));
           },
         }),
     },
@@ -688,7 +734,7 @@ void (async () => {
 async function restoreSessionOrNew(): Promise<void> {
   const session = loadSession();
   if (!session) {
-    appendAndActivate(createTab("", newDoc()));
+    enterWelcomeState();
     return;
   }
   for (const entry of session.entries) {
