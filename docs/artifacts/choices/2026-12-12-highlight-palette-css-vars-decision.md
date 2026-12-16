@@ -1,7 +1,7 @@
 # Highlight palette: CSS variables, typst.app light, derived dark
 
 - Date: 2026-12-12
-- Status: active
+- Status: superseded (palette values move to `src/themes.ts` per `docs/artifacts/features/themes/2026-12-16-color-themes-design.md`; the 8 `--tok-*` names remain the fixed contract with `src/highlight.ts`)
 - Source: docs/artifacts/features/typst-webui-parity/2026-12-12-typst-webui-parity-design.md (Highlighting table, source of truth for values), 2026-12-12-typst-webui-parity-report.md
 
 ## Choice

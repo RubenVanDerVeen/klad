@@ -20,9 +20,53 @@ Simple cross-platform Notepad replacement (Windows + Linux) with live Markdown p
 ## Editor
 
 - Line numbers in the gutter for every file type.
-- Syntax highlighting for Typst and Markdown source, in light and dark themes.
-  The Typst palette follows typst.app; the dark palette is derived from it,
-  since typst.app's dark colors are not public.
+- Syntax highlighting for Typst and Markdown source, colored by the current
+  theme; see [Themes](#themes). The Typst palette follows typst.app; the dark
+  palette is derived from it, since typst.app's dark colors are not public.
+
+## Themes
+
+Pick a color theme from **View → Theme…** (`Ctrl+Shift+L`). Four themes ship
+built in: Light, Dark, Solarized Light, and Gruvbox Dark. The selection is
+remembered across restarts.
+
+### Custom themes
+
+**Theme… → New…** opens a palette editor with live preview: every change
+restyles the app while you type, and Cancel reverts to the theme you came
+from. The editor covers all 26 theme colors: backgrounds, panels, borders,
+accent, hover, gutter, caret, selection, the eight syntax tokens, and the
+error colors.
+
+Custom themes are stored as JSON files in the app data `themes/` directory
+(one file per theme, named after the theme). **Import…** adds a theme file
+from disk and **Export…** writes the selected theme to a file, so themes can
+be shared. **Delete** removes a custom theme; deleting the theme in use falls
+back to Light.
+
+A theme file looks like this (all 26 color keys are required, each a
+`#rrggbb` hex color):
+
+```json
+{
+  "format": 1,
+  "name": "My Theme",
+  "appearance": "dark",
+  "colors": {
+    "bg": "#282828", "panel-bg": "#32302f", "fg": "#ebdbb2", "fg-muted": "#a89984",
+    "border": "#3c3836", "accent": "#83a598", "hover-bg": "#3c3836", "code-bg": "#32302f",
+    "heading-border": "#504945",
+    "gutter-bg": "#1d2021", "gutter-fg": "#928374", "gutter-active-bg": "#32302f",
+    "gutter-active-fg": "#d5c4a1", "caret": "#ebdbb2", "selection-bg": "#44403d",
+    "tok-keyword": "#fb4934", "tok-string": "#b8bb26", "tok-number": "#d3869b",
+    "tok-function": "#83a598", "tok-interpolated": "#d3869b", "tok-escape": "#8ec07c",
+    "tok-comment": "#928374", "tok-mono": "#a89984",
+    "err-bg": "#3d2e2e", "err-border": "#cc241d", "err-fg": "#fb4934"
+  }
+}
+```
+
+The Typst preview paper stays white in every theme, by design.
 
 ## Install
 

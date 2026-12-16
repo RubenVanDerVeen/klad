@@ -26,3 +26,26 @@ export function showError(message: string): void {
   errorBox.showModal();
   document.getElementById("btnErrOk")!.onclick = () => errorBox.close();
 }
+
+/**
+ * Yes/no prompt. Resolves true on OK, false on Cancel or Esc.
+ * Elements are resolved per call so the module stays importable without the
+ * markup present.
+ */
+export function confirmBox(message: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const dlg = document.getElementById("confirmBox") as HTMLDialogElement;
+    document.getElementById("confirmBoxText")!.textContent = message;
+    const done = (value: boolean) => {
+      dlg.close();
+      resolve(value);
+    };
+    document.getElementById("btnConfirmOk")!.onclick = () => done(true);
+    document.getElementById("btnConfirmCancel")!.onclick = () => done(false);
+    dlg.oncancel = (e) => {
+      e.preventDefault();
+      done(false);
+    };
+    dlg.showModal();
+  });
+}

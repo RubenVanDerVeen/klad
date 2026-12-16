@@ -4,7 +4,7 @@ export interface Settings {
   previewZoom: number; // 0 = fit width; else 10..500 percent
   fontFamily: string;
   fontSize: number;
-  theme: "light" | "dark";
+  theme: string; // theme id: built-in slug or custom theme slug
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -48,7 +48,10 @@ export function parseSettings(raw: string | null): Settings {
   out.previewZoom = clampPreviewZoom(obj.previewZoom);
   if (typeof obj.fontFamily === "string") out.fontFamily = obj.fontFamily;
   if (typeof obj.fontSize === "number") out.fontSize = clampFontSize(obj.fontSize);
-  if (obj.theme === "light" || obj.theme === "dark") out.theme = obj.theme;
+  if (typeof obj.theme === "string") {
+    const trimmed = obj.theme.trim();
+    if (trimmed.length > 0 && trimmed.length <= 60) out.theme = trimmed;
+  }
   return out;
 }
 

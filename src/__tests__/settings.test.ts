@@ -27,22 +27,30 @@ describe("settings", () => {
     expect(parseSettings('{"theme":"dark"}').theme).toBe("dark");
   });
 
-  it("rejects unknown theme strings", () => {
-    expect(parseSettings('{"theme":"purple"}').theme).toBe("light");
-    expect(parseSettings('{"theme":""}').theme).toBe("light");
-  });
-
   it("rejects wrong-typed theme values", () => {
     expect(parseSettings('{"theme":123}').theme).toBe("light");
     expect(parseSettings('{"theme":null}').theme).toBe("light");
     expect(parseSettings('{"theme":true}').theme).toBe("light");
   });
 
-  it("preserves theme through round-trip save→load", () => {
-    const dark = { ...DEFAULT_SETTINGS, theme: "dark" as const };
-    const roundTrip = parseSettings(JSON.stringify(dark));
-    expect(roundTrip.theme).toBe("dark");
-    expect(roundTrip).toEqual(dark);
+  it("accepts built-in and arbitrary custom theme ids", () => {
+    expect(parseSettings('{"theme":"gruvbox-dark"}').theme).toBe("gruvbox-dark");
+    expect(parseSettings('{"theme":"My Theme"}').theme).toBe("My Theme");
+  });
+
+  it("trims the theme id", () => {
+    expect(parseSettings('{"theme":" my-theme "}').theme).toBe("my-theme");
+  });
+
+  it("falls back to light for empty, oversized, or non-string theme", () => {
+    expect(parseSettings('{"theme":""}').theme).toBe("light");
+    expect(parseSettings(`{"theme":"${"x".repeat(61)}"}`).theme).toBe("light");
+    expect(parseSettings('{"theme":42}').theme).toBe("light");
+  });
+
+  it("preserves the theme through a round-trip", () => {
+    const s = parseSettings('{"theme":"solarized-light"}');
+    expect(parseSettings(JSON.stringify(s)).theme).toBe("solarized-light");
   });
 });
 

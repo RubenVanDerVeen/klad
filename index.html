@@ -57,6 +57,53 @@
       </div>
     </dialog>
 
+    <dialog id="themeDialog">
+      <h3>Themes</h3>
+      <ul id="themeList" class="theme-list"></ul>
+      <div class="dlg-buttons">
+        <button id="btnThemeNew">New…</button>
+        <button id="btnThemeImport">Import…</button>
+        <button id="btnThemeEdit">Edit…</button>
+        <button id="btnThemeExport">Export…</button>
+        <button id="btnThemeDelete">Delete</button>
+        <span class="dlg-spacer"></span>
+        <button id="btnThemeOk">OK</button>
+        <button id="btnThemeCancel">Cancel</button>
+      </div>
+    </dialog>
+
+    <dialog id="themeEditorDialog">
+      <h3 id="themeEditorTitle">Theme</h3>
+      <p>
+        <label>Name <input id="themeNameInput" type="text" maxlength="60" /></label>
+        <label>Appearance
+          <select id="themeAppearanceSel">
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
+      </p>
+      <fieldset id="themeColorsBase"><legend>Base</legend></fieldset>
+      <fieldset id="themeColorsEditor"><legend>Editor</legend></fieldset>
+      <fieldset id="themeColorsSyntax"><legend>Syntax</legend></fieldset>
+      <fieldset id="themeColorsErrors"><legend>Errors</legend></fieldset>
+      <p class="theme-editor-hint">Changes preview live. Cancel reverts.</p>
+      <div class="dlg-buttons">
+        <span class="dlg-spacer"></span>
+        <button id="btnThemeEditorSave">Save</button>
+        <button id="btnThemeEditorCancel">Cancel</button>
+      </div>
+    </dialog>
+
+    <dialog id="confirmBox">
+      <p id="confirmBoxText"></p>
+      <div class="dlg-buttons">
+        <span class="dlg-spacer"></span>
+        <button id="btnConfirmOk">OK</button>
+        <button id="btnConfirmCancel">Cancel</button>
+      </div>
+    </dialog>
+
     <dialog id="packageDialog">
       <h3>Typst packages</h3>
       <div id="pkgStatus" class="pkg-status"></div>

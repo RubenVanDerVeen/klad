@@ -1,13 +1,26 @@
 :root {
-  --bg: #ffffff;
-  --panel-bg: #f5f5f5;
-  --fg: #000000;
-  --fg-muted: #555555;
-  --border: #d0d0d0;
-  --accent: #0078d4;
-  --hover-bg: #eaeaea;
-  --code-bg: #f0f0f0;
-  --heading-border: #e0e0e0;
+  /* Theme palette (light): runtime themes override these via inline vars (src/themes.ts). */
+  --bg: #fcfcfa;
+  --panel-bg: #f4f4f1;
+  --fg: #1a1a1a;
+  --fg-muted: #585858;
+  --border: #dcdce0;
+  --accent: #0068b8;
+  --hover-bg: #eeeef0;
+  --code-bg: #f3f3f0;
+  --heading-border: #e6e6e4;
+  --gutter-bg: #ececef;
+  --gutter-fg: #3a3a40;
+  --gutter-active-bg: #fafafa;
+  --gutter-active-fg: #1a1a1a;
+  --caret: #1a1a1a;
+  --selection-bg: #b6d3f2;
+  --err-bg: #fde8e8;
+  --err-border: #f0c0c0;
+  --err-fg: #b00000;
+  /* Derived at runtime by src/themes.ts; fallbacks for the pre-JS paint. */
+  --flash-bg: rgba(213, 57, 72, 0.18);
+  --overlay-hover: rgba(0, 0, 0, 0.08);
   /* Syntax token palette: light = typst.app (authoritative), dark = derived. */
   --tok-keyword: #d73948;
   --tok-string: #198810;
@@ -20,24 +33,9 @@
   color-scheme: light;
 }
 
+/* The dark palette now comes only from src/themes.ts via inline vars.
+   This block keeps the native color-scheme hint for dark appearances. */
 [data-theme="dark"] {
-  --bg: #282c34;
-  --panel-bg: #21252b;
-  --fg: #abb2bf;
-  --fg-muted: #5c6370;
-  --border: #3e4451;
-  --accent: #528bff;
-  --hover-bg: #2c313a;
-  --code-bg: #2c313a;
-  --heading-border: #3e4451;
-  --tok-keyword: #ef7079;
-  --tok-string: #57c785;
-  --tok-number: #e695c1;
-  --tok-function: #85a3f5;
-  --tok-interpolated: #b98ae0;
-  --tok-escape: #58c5d1;
-  --tok-comment: #8f8f99;
-  --tok-mono: #9a9aa0;
   color-scheme: dark;
 }
 
@@ -223,17 +221,13 @@ dialog {
 }
 #preview .plot-error,
 #preview .mermaid-error {
-  border: 1px solid rgba(248, 113, 113, 0.5);
-  color: #b00;
+  border: 1px solid var(--err-border);
+  color: var(--err-fg);
   padding: 8px 10px;
   border-radius: 4px;
   white-space: pre-wrap;
   font-family: Consolas, monospace;
   font-size: 85%;
-}
-[data-theme="dark"] #preview .plot-error,
-[data-theme="dark"] #preview .mermaid-error {
-  color: #f87171;
 }
 
 /* Plot chrome from schets/plot: wrapper, legend chips, toggle, reset.
@@ -302,7 +296,7 @@ dialog {
   font-size: 0.85em;
   padding: 0.05em 0.4em;
   border-radius: 4px;
-  background: rgba(128, 128, 128, 0.18);
+  background: var(--overlay-hover);
   text-decoration: none;
 }
 
@@ -316,9 +310,9 @@ dialog {
   gap: 6px;
   margin: 0 -16px; /* full-bleed across #preview's 0 16px padding */
   padding: 4px 8px;
-  background: #fde8e8;
-  border-bottom: 1px solid #f0c0c0;
-  color: #b00;
+  background: var(--err-bg);
+  border-bottom: 1px solid var(--err-border);
+  color: var(--err-fg);
   font-family: var(--editor-font-family, monospace);
   font-size: 12px;
   white-space: nowrap;
@@ -346,15 +340,7 @@ dialog {
   line-height: 1;
   border-radius: 3px;
 }
-#preview-error .preview-error-close:hover { background: rgba(0, 0, 0, 0.08); }
-[data-theme="dark"] #preview-error {
-  background: #2e1a1a;
-  border-bottom-color: #5a2a2a;
-  color: #f87171;
-}
-[data-theme="dark"] #preview-error .preview-error-close:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
+#preview-error .preview-error-close:hover { background: var(--overlay-hover); }
 
 /* Tab bar */
 #tabbar {
@@ -415,34 +401,25 @@ dialog {
 }
 #new-tab:hover { background: var(--hover-bg); }
 
-/* CodeMirror dark-mode overrides (scoped by specificity > CM defaults) */
+/* CodeMirror overrides (scoped by specificity > CM defaults) */
 [data-theme="dark"] .cm-editor { background-color: var(--bg); color: var(--fg); }
 [data-theme="dark"] .cm-gutters { background-color: var(--panel-bg); border-right: 1px solid var(--border); color: var(--fg-muted); }
 [data-theme="dark"] .cm-content { color: var(--fg); }
-[data-theme="dark"] .cm-cursor { border-left-color: #fff; }
-[data-theme="dark"] .cm-content { caret-color: #fff; }
-[data-theme="dark"] .cm-selectionBackground,
-[data-theme="dark"] .cm-content ::selection { background-color: #264f78; }
+#editor .cm-cursor { border-left-color: var(--caret); }
+#editor .cm-content { caret-color: var(--caret); }
+#editor .cm-selectionBackground,
+#editor .cm-content ::selection { background-color: var(--selection-bg); }
 
 /* Line-number gutter */
 #editor .cm-gutters {
   border: none;
-  border-right: 1px solid #e6e6e9;
-  background-color: #fafafa;
-  color: #9a9aa0;
-}
-[data-theme="dark"] #editor .cm-gutters {
-  border-right: 1px solid #33333a;
-  background-color: #232327;
-  color: #5c5c64;
+  border-right: 1px solid var(--border);
+  background-color: var(--gutter-bg);
+  color: var(--gutter-fg);
 }
 #editor .cm-activeLineGutter {
-  background-color: #ececef;
-  color: #3a3a40;
-}
-[data-theme="dark"] #editor .cm-activeLineGutter {
-  background-color: #2e2e34;
-  color: #d6d6dc;
+  background-color: var(--gutter-active-bg);
+  color: var(--gutter-active-fg);
 }
 
 #preview table.frontmatter {
@@ -509,7 +486,7 @@ body.pane-resizing { cursor: col-resize; user-select: none; }
 }
 .typst-page {
   position: relative; /* anchors the jump marker */
-  background: #fff;
+  background: #fff; /* paper stays white: Typst SVG text is baked black */
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
   margin-left: auto;
   margin-right: auto;
@@ -527,13 +504,9 @@ body.pane-resizing { cursor: col-resize; user-select: none; }
   display: flex;
   gap: 2px;
   padding: 4px 8px 4px 16px;
-  background: #ffffff;
-  border-bottom: 1px solid #d9d9de;
+  background: var(--panel-bg);
+  border-bottom: 1px solid var(--border);
   user-select: none;
-}
-[data-theme="dark"] .typst-zoom {
-  background: #232327;
-  border-color: #33333a;
 }
 .typst-zoom button {
   border: none;
@@ -544,10 +517,7 @@ body.pane-resizing { cursor: col-resize; user-select: none; }
   font: inherit;
 }
 .typst-zoom button:hover {
-  background: #efeff2;
-}
-[data-theme="dark"] .typst-zoom button:hover {
-  background: #33333a;
+  background: var(--hover-bg);
 }
 .typst-zoom-label {
   min-width: 3.5em;
@@ -567,7 +537,7 @@ body.pane-resizing { cursor: col-resize; user-select: none; }
 }
 
 @keyframes cm-flash-fade {
-  from { background: rgba(213, 57, 72, 0.18); }
+  from { background: var(--flash-bg); }
   to { background: transparent; }
 }
 
@@ -576,7 +546,7 @@ body.pane-resizing { cursor: col-resize; user-select: none; }
   width: 8px;
   height: 8px;
   margin: -4px 0 0 -4px;
-  border: 2px solid #d73948;
+  border: 2px solid var(--accent);
   border-radius: 3px;
   pointer-events: none;
   animation: typst-marker-fade 0.6s ease-out;
@@ -635,5 +605,80 @@ body.pane-resizing { cursor: col-resize; user-select: none; }
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Theme dialog */
+.theme-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  max-height: 40vh;
+  overflow-y: auto;
+  min-width: 320px;
+}
+.theme-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.theme-row:hover {
+  background: var(--hover-bg);
+}
+.theme-row.selected {
+  background: var(--hover-bg);
+  outline: 1px solid var(--accent);
+}
+.theme-swatches {
+  display: inline-flex;
+  gap: 2px;
+}
+.theme-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  display: inline-block;
+}
+
+/* Theme editor dialog */
+#themeEditorDialog fieldset {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  margin: 8px 0;
+  padding: 6px 10px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px 10px;
+  max-height: 45vh;
+  overflow-y: auto;
+}
+#themeEditorDialog fieldset label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+#themeEditorDialog input[type="color"] {
+  width: 32px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--border);
+  background: none;
+}
+.theme-editor-hint {
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+/* Multi-line error text (joined validation messages). */
+#errorMsg {
+  white-space: pre-wrap;
+}
+.dlg-spacer {
+  flex: 1;
 }
 

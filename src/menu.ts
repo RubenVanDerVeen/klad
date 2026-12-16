@@ -24,7 +24,7 @@ export interface MenuActions {
   chooseFont(): void;
   togglePreview(on: boolean): void;
   toggleSidebar(on: boolean): void;
-  toggleTheme(on: boolean): void;
+  chooseTheme(): void;
   closeTab(): void;
   nextTab(): void;
   prevTab(): void;
@@ -43,7 +43,6 @@ export interface MenuHandles {
 export async function setupMenu(
   actions: MenuActions,
   initialWrap: boolean,
-  initialThemeDark: boolean,
 ): Promise<MenuHandles> {
   const recentsMenu = await Submenu.new({ text: "Recent Folders", items: [] });
   const fileMenu = await Submenu.new({
@@ -107,14 +106,11 @@ export async function setupMenu(
     action: async () => actions.toggleSidebar(await sidebarItem.isChecked()),
   });
 
-  let themeItem: CheckMenuItem | undefined;
-  themeItem = await CheckMenuItem.new({
-    id: "themeDark",
-    text: "Dark Theme",
+  const themeItem = await MenuItem.new({
+    id: "theme",
+    text: "Theme…",
     accelerator: "CmdOrCtrl+Shift+L",
-    checked: initialThemeDark,
-    // ponytail: relies on Tauri flipping CheckMenuItem state before invoking the action
-    action: async () => actions.toggleTheme(await themeItem!.isChecked()),
+    action: actions.chooseTheme,
   });
 
   const viewMenu = await Submenu.new({
