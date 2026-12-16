@@ -1,4 +1,5 @@
 use serde::Serialize;
+use tauri::Manager;
 
 #[derive(Serialize)]
 pub struct FileDoc {
@@ -148,6 +149,34 @@ pub fn list_dir(path: String) -> Result<Vec<DirEntry>, String> {
         _ => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
     });
     Ok(out)
+}
+
+pub fn themes_dir_at(root: &std::path::Path) -> std::path::PathBuf {
+    root.join("themes")
+}
+
+pub fn ensure_themes_dir(root: &std::path::Path) -> Result<std::path::PathBuf, String> {
+    let dir = themes_dir_at(root);
+    std::fs::create_dir_all(&dir)
+        .map_err(|e| format!("failed to create themes dir {}: {}", dir.display(), e))?;
+    Ok(dir)
+}
+
+#[tauri::command]
+pub fn themes_dir(app: tauri::AppHandle) -> Result<std::path::PathBuf, String> {
+    let data_dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| format!("cannot resolve app data dir: {}", e))?;
+    ensure_themes_dir(&data_dir)
+}
+
+// ponytail: delete_file removes any path the frontend hands it. Ceiling: no
+// sandboxing under the themes dir. Upgrade path: resolve and check the path
+// against themes_dir() before removing when more callers appear.
+#[tauri::command]
+pub fn delete_file(path: String) -> Result<(), String> {
+    std::fs::remove_file(&path).map_err(|e| format!("failed to delete {}: {}", path, e))
 }
 
 #[cfg(test)]
@@ -342,5 +371,43 @@ mod tests {
     #[test]
     fn list_dir_missing_dir_is_error() {
         assert!(list_dir("/definitely/not/hereklad".into()).is_err());
+    }
+
+    #[test]
+    fn themes_dir_at_joins_themes_suffix() {
+        let root = std::path::Path::new("/tmp/klad-root");
+        let dir = themes_dir_at(root);
+        assert!(dir.ends_with("themes"));
+        assert!(dir.starts_with("/tmp/klad-root"));
+    }
+
+    #[test]
+    fn ensure_themes_dir_creates_missing_and_is_idempotent() {
+        let root = tmp("themes_dir");
+        let _ = std::fs::remove_dir_all(&root);
+        let dir = ensure_themes_dir(&root).expect("create themes dir");
+        assert!(dir.is_dir());
+        // second call must succeed and keep the dir
+        ensure_themes_dir(&root).expect("idempotent");
+        assert!(dir.is_dir());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn delete_file_removes_existing_file() {
+        let root = tmp("delete_file");
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let file = root.join("theme.json");
+        std::fs::write(&file, "{}").unwrap();
+        delete_file(file.to_string_lossy().to_string()).expect("delete ok");
+        assert!(!file.exists());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn delete_file_errors_on_missing_path() {
+        let result = delete_file("/tmp/definitely-missing-klad-theme.json".to_string());
+        assert!(result.is_err());
     }
 }

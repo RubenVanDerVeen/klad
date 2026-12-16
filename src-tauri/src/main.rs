@@ -36,6 +36,8 @@ fn main() {
             fs_cmds::save_file,
             fs_cmds::list_dir,
             fs_cmds::get_startup_file,
+            fs_cmds::themes_dir,
+            fs_cmds::delete_file,
             typst_compile::compile_typst,
             typst_compile::typst_jump_from_click,
             typst_compile::typst_jump_from_cursor,
