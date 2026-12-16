@@ -37,8 +37,9 @@ function elements(): Elements {
   };
 }
 
-function setStatus(status: HTMLDivElement, message: string): void {
+function setStatus(status: HTMLDivElement, message: string, isError = false): void {
   status.textContent = message;
+  status.classList.toggle("err", isError);
 }
 
 async function reload(elems: Elements, hooks: PackageDialogHooks): Promise<void> {
@@ -57,6 +58,7 @@ async function reload(elems: Elements, hooks: PackageDialogHooks): Promise<void>
       message.includes(TYPST_UNAVAILABLE_MARKER)
         ? "Typst preview unavailable in this build"
         : message,
+      true,
     );
   }
 }
@@ -84,7 +86,7 @@ function renderRows(
 
     const pull = document.createElement("button");
     pull.type = "button";
-    pull.className = "pkg-pull";
+    pull.className = "pkg-pull btn small";
     pull.textContent = "Pull";
     pull.disabled = pkg.origin === null;
     pull.onclick = () => void pullOne(elems, pkg, hooks);
@@ -92,7 +94,7 @@ function renderRows(
 
     const remove = document.createElement("button");
     remove.type = "button";
-    remove.className = "pkg-remove";
+    remove.className = "pkg-remove btn small danger";
     remove.textContent = "Remove";
     remove.onclick = () => void removeOne(elems, pkg, remove, hooks);
     row.append(remove);
@@ -115,7 +117,7 @@ async function pullOne(
     hooks.onPackagesChanged();
     await reload(elems, hooks);
   } catch (err) {
-    setStatus(elems.status, String(err));
+    setStatus(elems.status, String(err), true);
   }
 }
 
@@ -140,7 +142,7 @@ async function removeOne(
     hooks.onPackagesChanged();
     await reload(elems, hooks);
   } catch (err) {
-    setStatus(elems.status, String(err));
+    setStatus(elems.status, String(err), true);
   }
 }
 
@@ -148,11 +150,15 @@ async function addFromForm(elems: Elements, hooks: PackageDialogHooks): Promise<
   const url = elems.url.value.trim();
   const namespace = elems.namespace.value.trim() || "local";
   if (url === "") {
-    setStatus(elems.status, "Enter a git URL");
+    setStatus(elems.status, "Enter a git URL", true);
     return;
   }
   if (!NAMESPACE_RE.test(namespace)) {
-    setStatus(elems.status, "Invalid namespace (lowercase letters, digits, -, _)");
+    setStatus(
+      elems.status,
+      "Invalid namespace (lowercase letters, digits, -, _)",
+      true,
+    );
     return;
   }
   try {
@@ -162,7 +168,7 @@ async function addFromForm(elems: Elements, hooks: PackageDialogHooks): Promise<
     hooks.onPackagesChanged();
     await reload(elems, hooks);
   } catch (err) {
-    setStatus(elems.status, String(err));
+    setStatus(elems.status, String(err), true);
   }
 }
 
@@ -179,13 +185,13 @@ async function pullAll(elems: Elements, hooks: PackageDialogHooks): Promise<void
           failed
             .map((f) => `@${f.namespace}/${f.name}:${f.version} (${f.message})`)
             .join("; ");
-    setStatus(elems.status, summary);
+    setStatus(elems.status, summary, failed.length > 0);
     if (results.length > 0) {
       hooks.onPackagesChanged();
       await reload(elems, hooks);
     }
   } catch (err) {
-    setStatus(elems.status, String(err));
+    setStatus(elems.status, String(err), true);
   }
 }
 
