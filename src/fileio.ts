@@ -129,6 +129,14 @@ export function listDir(path: string): Promise<DirEntry[]> {
   return invoke<DirEntry[]>("list_dir", { path });
 }
 
+export function themesDir(): Promise<string> {
+  return invoke<string>("themes_dir");
+}
+
+export function deleteFile(path: string): Promise<void> {
+  return invoke<void>("delete_file", { path });
+}
+
 /**
  * Pull the forwarded file paths out of a "single-instance" event payload.
  * Returns argv[1..] (argv[0] is the executable name) when the payload is the
