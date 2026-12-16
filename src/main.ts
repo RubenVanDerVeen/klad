@@ -51,6 +51,13 @@ import {
 } from "./tabs";
 import { initTabBar, renderTabs, TabView } from "./tabbar";
 import { dirName } from "./images";
+import {
+  applyTheme as applyThemeData,
+  isBuiltinId,
+  loadCustomThemes,
+  resolveTheme,
+} from "./themes";
+import { openThemeDialog } from "./themeDialog";
 
 const FILTERS = [
   { name: "Text files", extensions: ["txt", "md", "markdown", "log", "ini", "cfg", "typ", "typst", "csv"] },
@@ -167,10 +174,14 @@ function applyEditorStyle(): void {
 }
 applyEditorStyle();
 
-function applyTheme(): void {
-  document.documentElement.dataset.theme = settings.theme;
+async function applyStoredTheme(): Promise<void> {
+  const customs = isBuiltinId(settings.theme) ? [] : await loadCustomThemes();
+  applyThemeData(resolveTheme(settings.theme, customs));
 }
-applyTheme();
+
+// Built-in themes resolve without I/O, so the very first paint already carries
+// the stored palette. Custom themes need a file read and land in boot.
+if (isBuiltinId(settings.theme)) applyThemeData(resolveTheme(settings.theme, []));
 
 initStatusBar({
   onEncodingChange: (encLabel) => {
@@ -549,10 +560,11 @@ try {
         saveUiLayout(s);
         applyUiLayout(s);
       },
-      toggleTheme: (on) => {
-        settings.theme = on ? "dark" : "light";
-        saveSettings(settings);
-        applyTheme();
+      chooseTheme: () => {
+        void openThemeDialog({
+          settings,
+          onThemeChanged: () => activeTab().view.focus(),
+        });
       },
       closeTab: () => {
         const id = coll.activeId;
@@ -576,7 +588,6 @@ try {
         }),
     },
     settings.wrap,
-    settings.theme === "dark",
   );
   await syncRecents(loadRecentFolders());
 } catch (e) {
@@ -641,6 +652,9 @@ void (async () => {
   void listenOpenFile((p) => void openPath(p));
 
   const startupFile = await getStartupFile();
+  // Resolve the stored theme before restoreSessionOrNew() creates the first
+  // editor, so no editor is ever painted with the wrong palette.
+  await applyStoredTheme();
   // Always restore the saved session (untitled notes + previously opened files),
   // then open the OS-provided startup file alongside it. openPath dedups by path,
   // so if the startup file is already in the session it just switches to it.

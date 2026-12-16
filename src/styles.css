@@ -33,35 +33,9 @@
   color-scheme: light;
 }
 
+/* The dark palette now comes only from src/themes.ts via inline vars.
+   This block keeps the native color-scheme hint for dark appearances. */
 [data-theme="dark"] {
-  --bg: #282c34;
-  --panel-bg: #21252b;
-  --fg: #c8ccd4;
-  --fg-muted: #8b909d;
-  --border: #3e4451;
-  --accent: #528bff;
-  --hover-bg: #2c313a;
-  --code-bg: #2c313a;
-  --heading-border: #3e4451;
-  --gutter-bg: #2e2e34;
-  --gutter-fg: #5c5c64;
-  --gutter-active-bg: #33333a;
-  --gutter-active-fg: #d6d6dc;
-  --caret: #ffffff;
-  --selection-bg: #264f78;
-  --err-bg: #2e1a1a;
-  --err-border: #5a2a2a;
-  --err-fg: #f87171;
-  --flash-bg: rgba(239, 112, 121, 0.18);
-  --overlay-hover: rgba(200, 204, 212, 0.1);
-  --tok-keyword: #ef7079;
-  --tok-string: #57c785;
-  --tok-number: #e695c1;
-  --tok-function: #85a3f5;
-  --tok-interpolated: #b98ae0;
-  --tok-escape: #58c5d1;
-  --tok-comment: #8f8f99;
-  --tok-mono: #9a9aa0;
   color-scheme: dark;
 }
 
