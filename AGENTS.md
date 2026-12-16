@@ -11,7 +11,7 @@ Klad is a cross-platform Notepad replacement for Windows and Linux with live Mar
 - **Encoding:** editor buffers are always LF-normalized; EOL conversion happens only during save.
 - **Labels:** encoding labels cross the Rust/TypeScript boundary verbatim.
 - **Editor:** line numbers for every file type; Typst and Markdown syntax highlighting via `src/highlight.ts`.
-- **Themes:** all UI colors are the 26 CSS custom properties applied inline by `src/themes.ts` (the 8 `--tok-*` names are a fixed contract with `src/highlight.ts`); the Typst preview paper stays white.
+- **Themes:** the 26 CSS custom properties are applied inline by `src/themes.ts`, plus derived vars computed at apply time (`--flash-bg`, `--overlay-hover`, `--accent-contrast`); derived vars are not theme keys and are not stored in theme files (the 8 `--tok-*` names are a fixed contract with `src/highlight.ts`); the Typst preview paper stays white.
 - **Preview:** Markdown/mermaid/plot rendering uses the shared `schets` package (adapters in `src/markdown.ts`, `src/mermaid.ts`, `src/plot.ts`; `marked` + `dompurify` peers); Typst uses embedded compilation and SVG output; CSV renders a table via `src/csv.ts` (frontend parse, no IPC). The Typst preview keeps its own zoom (fit-width default, with the controls in a bar pinned to the top of the preview pane) and scroll position, jumps to the source on click, and to the cursor's rendered position on Ctrl+J.
 - **UI:** native DOM and `<dialog>`; do not introduce React or Svelte.
 - **Tests:** `npm test` and `cd src-tauri && cargo test`.
@@ -47,6 +47,7 @@ Klad is a cross-platform Notepad replacement for Windows and Linux with live Mar
 | Note syntax | `src/markdown.ts`, `src/mermaid.ts`, `src/plot.ts` | Thin adapters over the `schets` package (markdown render, mermaid, 2D/3D plots) |
 | Package manager | `src/packages.ts`, `src-tauri/src/pkg_cmds.rs` | Typst local package list/add/pull/remove |
 | Themes | `src/themes.ts`, `src/themeDialog.ts`, `src-tauri/src/fs_cmds.rs` | Theme definitions, CSS-var application, theme dialogs, theme file commands |
+| Styling | `src/styles.css` | Design tokens, shared button/field/list-row control classes |
 
 ## Architecture
 Layers and the only allowed direction of calls:
@@ -81,6 +82,7 @@ Update every applicable catalog in the same change:
 - `src-tauri/capabilities/default.json`: new permissions.
 - `package.json` and `src-tauri/Cargo.toml`: dependency catalogs.
 - `index.html`: dialog markup referenced by frontend code.
+- `src/styles.css`: new dialog buttons and fields consume the shared control classes (`.btn`, `.btn.primary`, `.btn.danger`, `.btn.small`) instead of one-off per-surface button CSS.
 - `README.md`, `CHANGELOG.md`, and this component table when user-visible behavior changes.
 
 Stop if a new item is missing from a catalog or catalogs disagree.

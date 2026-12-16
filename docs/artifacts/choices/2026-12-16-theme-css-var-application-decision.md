@@ -1,7 +1,7 @@
-# Theme application: TS registry, 26 inline CSS custom properties, 2 derived vars
+# Theme application: TS registry, 26 inline CSS custom properties, 3 derived vars
 
 - Date: 2026-12-16
-- Status: active (supersedes the value-location half of `2026-12-12-highlight-palette-css-vars-decision.md`; the 8 `--tok-*` names remain its carried constraint)
+- Status: active (extended 2026-12-16 with the third derived var; supersedes the value-location half of `2026-12-12-highlight-palette-css-vars-decision.md`; the 8 `--tok-*` names remain its carried constraint)
 - Source: docs/artifacts/features/themes/2026-12-16-color-themes-design.md (Architecture, Color keys, Built-in palettes), 2026-12-16-color-themes-plan.md Tasks 2 and 4, 2026-12-16-color-themes-report.md
 
 ## Choice
@@ -9,14 +9,16 @@
 All themes, built-in and custom, are plain data objects in `src/themes.ts`
 (`Theme` = name, appearance, 26 colors). One function, `applyTheme(theme)`,
 applies a theme: it writes every color as an inline CSS custom property on
-`document.documentElement` (inline beats the `:root` fallback), computes two
+`document.documentElement` (inline beats the `:root` fallback), computes three
 derived vars, and sets `data-theme` to the theme's appearance (which drives
 `color-scheme`, scrollbars, and the mermaid observer):
 
 - The 26 keys are the theme contract: base 9, editor 6, syntax 8 (`tok-*`),
-  errors 3. Every color in the app is one of them.
+  errors 3. Every theme color in the app is one of them.
 - Derived, never stored in theme files: `--flash-bg` = `tok-keyword` at 18%
-  alpha, `--overlay-hover` = `fg` at 10% alpha (computed in `applyTheme`).
+  alpha, `--overlay-hover` = `fg` at 10% alpha, `--accent-contrast` = the
+  accent's WCAG relative luminance picks `#1a1a1a` above 0.55 and
+  `#ffffff` below it (all computed in `applyTheme`).
 - Palette values (light, dark, and every later theme) live in TypeScript
   theme data, not in `styles.css`. `styles.css` keeps only the light palette
   in `:root` as the pre-JS first-paint fallback, `color-scheme` rules keyed
@@ -57,6 +59,8 @@ is derived from it because typst.app's dark colors are not public.
 - A 27th color key is needed: extend `COLOR_KEYS`, the validation, and every
   built-in in one change, and decide whether the theme file format version
   bumps.
+- A theme needs an accent text color outside the two luminance picks: then
+  `--accent-contrast` stops being derived and becomes a stored theme key.
 - typst.app publishes a dark palette: realign `DARK_THEME` token values.
 - A theme must restyle CodeMirror structure (not just colors): then a
   compartment becomes necessary; until then the cascade holds.

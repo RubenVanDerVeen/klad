@@ -24,12 +24,23 @@ describe("applyTheme", () => {
     }
     expect(style.getPropertyValue("--flash-bg")).toBe("rgba(239, 112, 121, 0.18)");
     expect(style.getPropertyValue("--overlay-hover")).toBe("rgba(200, 204, 212, 0.1)");
+    expect(style.getPropertyValue("--accent-contrast")).toBe("#ffffff");
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
 
   it("switches data-theme to light for a light appearance", () => {
     applyTheme(LIGHT_THEME);
     expect(document.documentElement.dataset.theme).toBe("light");
+  });
+
+  it("derives dark contrast text for bright accents", () => {
+    applyTheme({
+      ...LIGHT_THEME,
+      colors: { ...LIGHT_THEME.colors, accent: "#ffe066" },
+    });
+    expect(
+      document.documentElement.style.getPropertyValue("--accent-contrast"),
+    ).toBe("#1a1a1a");
   });
 });
 
@@ -44,6 +55,7 @@ describe("clearAppliedVars", () => {
     }
     expect(style.getPropertyValue("--flash-bg")).toBe("");
     expect(style.getPropertyValue("--overlay-hover")).toBe("");
+    expect(style.getPropertyValue("--accent-contrast")).toBe("");
     expect(style.getPropertyValue("--editor-font-family")).toBe("Consolas");
   });
 });

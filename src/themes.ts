@@ -196,13 +196,24 @@ export function serializeTheme(theme: Theme): string {
 
 // --- application -------------------------------------------------------------
 
-const DERIVED_KEYS = ["--flash-bg", "--overlay-hover"] as const;
+const DERIVED_KEYS = ["--flash-bg", "--overlay-hover", "--accent-contrast"] as const;
 
 function hexToRgba(hex: string, alpha: number): string {
   const r = parseInt(hex.slice(1, 3), 16);
   const g = parseInt(hex.slice(3, 5), 16);
   const b = parseInt(hex.slice(5, 7), 16);
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+// WCAG relative luminance; bright accents need dark text on top.
+function accentContrast(hex: string): string {
+  const lin = (c: number) =>
+    c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  const r = lin(parseInt(hex.slice(1, 3), 16) / 255);
+  const g = lin(parseInt(hex.slice(3, 5), 16) / 255);
+  const b = lin(parseInt(hex.slice(5, 7), 16) / 255);
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return lum > 0.55 ? "#1a1a1a" : "#ffffff";
 }
 
 export function applyTheme(theme: Theme): void {
@@ -212,6 +223,7 @@ export function applyTheme(theme: Theme): void {
   }
   root.style.setProperty("--flash-bg", hexToRgba(theme.colors["tok-keyword"], 0.18));
   root.style.setProperty("--overlay-hover", hexToRgba(theme.colors.fg, 0.1));
+  root.style.setProperty("--accent-contrast", accentContrast(theme.colors.accent));
   root.dataset.theme = theme.appearance;
 }
 
