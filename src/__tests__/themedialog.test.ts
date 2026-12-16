@@ -5,10 +5,17 @@ vi.mock("../fileio", () => ({
   themesDir: vi.fn(),
   listDir: vi.fn(),
   readFile: vi.fn(),
+  saveFile: vi.fn(),
+  deleteFile: vi.fn(),
 }));
 
-import { BUILTIN_THEMES, LIGHT_THEME } from "../themes";
-import { SWATCH_KEYS, buildThemeRows } from "../themeDialog";
+import { BUILTIN_THEMES, COLOR_KEYS, DARK_THEME, LIGHT_THEME } from "../themes";
+import {
+  HUMAN_LABELS,
+  SWATCH_KEYS,
+  buildThemeRows,
+  editorNameErrors,
+} from "../themeDialog";
 
 describe("buildThemeRows", () => {
   it("lists built-ins first, then customs alphabetically", () => {
@@ -46,5 +53,31 @@ describe("SWATCH_KEYS", () => {
       "tok-keyword",
       "tok-string",
     ]);
+  });
+});
+
+describe("editorNameErrors", () => {
+  const others = [{ ...DARK_THEME, name: "Beach" }];
+
+  it("flags empty names", () => {
+    expect(editorNameErrors("", others)).toEqual(["name must be 1-60 characters"]);
+  });
+  it("flags reserved names case-insensitively", () => {
+    expect(editorNameErrors("DARK", others)).toEqual(['"DARK" is a built-in theme name']);
+  });
+  it("flags duplicate names", () => {
+    expect(editorNameErrors("Beach", others)).toEqual(['a theme named "Beach" already exists']);
+  });
+  it("allows keeping your own name", () => {
+    expect(editorNameErrors("Beach", others, "beach")).toEqual([]);
+  });
+  it("allows fresh names", () => {
+    expect(editorNameErrors("Fresh", others)).toEqual([]);
+  });
+});
+
+describe("HUMAN_LABELS", () => {
+  it("labels every color key exactly once", () => {
+    expect(Object.keys(HUMAN_LABELS).sort()).toEqual([...COLOR_KEYS].sort());
   });
 });

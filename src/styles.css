@@ -669,6 +669,41 @@ body.pane-resizing { cursor: col-resize; user-select: none; }
   border: 1px solid var(--border);
   display: inline-block;
 }
+
+/* Theme editor dialog */
+#themeEditorDialog fieldset {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  margin: 8px 0;
+  padding: 6px 10px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px 10px;
+  max-height: 45vh;
+  overflow-y: auto;
+}
+#themeEditorDialog fieldset label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+#themeEditorDialog input[type="color"] {
+  width: 32px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--border);
+  background: none;
+}
+.theme-editor-hint {
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+/* Multi-line error text (joined validation messages). */
+#errorMsg {
+  white-space: pre-wrap;
+}
 .dlg-spacer {
   flex: 1;
 }
