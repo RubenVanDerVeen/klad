@@ -34,7 +34,7 @@ import {
 } from "./preview";
 import { loadRecentFolders, recordRecentFolder, removeRecentFolder } from "./recents";
 import { posToUtf8, utf8ToPos } from "./textpos";
-import { initTree, renderTreeRoot, clearTree } from "./tree";
+import { initTree, renderTreeRoot, clearTree, setSelectedPath } from "./tree";
 import { applyUiLayout, getUiLayout, initPanelSplitters, loadUiLayout, saveUiLayout } from "./uilayout";
 import { collectOverrides, clearWorkspace, loadWorkspace, OverrideEntry, saveWorkspace } from "./workspace";
 import {
@@ -371,6 +371,7 @@ function switchToTab(id: string): void {
   if (!t) return;
   coll = switchTab(coll, id);
   meta = t.meta;
+  setSelectedPath(meta.path);
   showOnly(t.view);
   setEncoding(meta.encoding);
   setEol(meta.eol);
@@ -385,6 +386,7 @@ function appendAndActivate(tab: RuntimeTab): void {
   runtime.push(tab);
   coll = openTab(coll, tab);
   meta = tab.meta;
+  setSelectedPath(meta.path);
   showOnly(tab.view);
   setEncoding(meta.encoding);
   setEol(meta.eol);
@@ -448,6 +450,7 @@ async function closeTabById(id: string): Promise<void> {
   // Re-bind meta to whatever is now active.
   const newActive = activeTab();
   meta = newActive.meta;
+  setSelectedPath(meta.path);
   showOnly(newActive.view);
   setEncoding(meta.encoding);
   setEol(meta.eol);

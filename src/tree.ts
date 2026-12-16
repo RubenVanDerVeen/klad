@@ -10,6 +10,7 @@ export interface TreeHooks {
 }
 
 let hooks: TreeHooks | null = null;
+let selectedPath: string | null = null;
 
 export function initTree(h: TreeHooks): void {
   hooks = h;
@@ -17,6 +18,14 @@ export function initTree(h: TreeHooks): void {
 
 export function clearTree(): void {
   document.getElementById("tree")?.replaceChildren();
+}
+
+/** Highlight the row of the open file. Toggles a class on existing rows only. */
+export function setSelectedPath(path: string | null): void {
+  selectedPath = path;
+  for (const row of document.querySelectorAll<HTMLElement>(".tree-row")) {
+    row.classList.toggle("selected", row.dataset.path === selectedPath);
+  }
 }
 
 export function sortEntries(entries: TreeEntry[]): TreeEntry[] {
@@ -49,6 +58,8 @@ function rowFor(entry: TreeEntry, depth: number): HTMLElement {
   row.className = entry.isDir ? "tree-row tree-dir" : "tree-row tree-file";
   row.dataset.name = entry.name;
   row.dataset.path = entry.path;
+  // rows are rebuilt on every expand; re-apply the selection so the highlight survives a collapse/re-expand
+  row.classList.toggle("selected", row.dataset.path === selectedPath);
   row.style.paddingLeft = `${8 + depth * 14}px`;
   row.textContent = entry.isDir ? `▸ ${entry.name}` : entry.name;
   if (entry.isDir) row.addEventListener("click", () => void toggleDir(row, entry.path, depth));

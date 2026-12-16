@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from "vitest";
-import { initTree, renderTreeRoot, sortEntries, visibleEntries, type TreeEntry } from "../tree";
+import { initTree, renderTreeRoot, setSelectedPath, sortEntries, visibleEntries, type TreeEntry } from "../tree";
 
 const e = (name: string, isDir: boolean): TreeEntry => ({ name, path: `/${name}`, isDir });
 
@@ -86,5 +86,46 @@ describe("renderTreeRoot DOM", () => {
 
     expect(document.querySelector('[data-path="/proj/alpha/b.typ"]')).toBeNull();
     expect(document.querySelector<HTMLElement>('[data-path="/proj/keep.typ"]')!.textContent).toBe("keep.typ");
+  });
+
+  describe("setSelectedPath", () => {
+    async function render() {
+      setup();
+      document.body.innerHTML = `<aside id="sidebar"><div id="sidebar-title"></div><div id="tree"></div></aside>`;
+      await renderTreeRoot("/proj");
+    }
+
+    it("marks the open file's row as selected", async () => {
+      await render();
+
+      setSelectedPath("/proj/keep.typ");
+      const row = document.querySelector<HTMLElement>('.tree-row[data-path="/proj/keep.typ"]');
+      expect(row?.classList.contains("selected")).toBe(true);
+      const other = document.querySelector<HTMLElement>('.tree-row[data-path="/proj/alpha"]');
+      expect(other?.classList.contains("selected")).toBe(false);
+    });
+
+    it("clears the selection when there is no file", async () => {
+      await render();
+
+      setSelectedPath("/proj/keep.typ");
+      setSelectedPath(null);
+      const row = document.querySelector<HTMLElement>('.tree-row[data-path="/proj/keep.typ"]');
+      expect(row?.classList.contains("selected")).toBe(false);
+    });
+
+    it("re-applies the selection to rows rebuilt on expand", async () => {
+      await render();
+      setSelectedPath("/proj/alpha/b.typ");
+
+      const alpha = document.querySelector<HTMLElement>('[data-path="/proj/alpha"]')!;
+      alpha.click(); // expand: child rows are rebuilt from scratch
+      await vi.waitFor(() => {
+        expect(document.querySelector('[data-path="/proj/alpha/b.typ"]')).toBeTruthy();
+      });
+
+      const row = document.querySelector<HTMLElement>('.tree-row[data-path="/proj/alpha/b.typ"]');
+      expect(row?.classList.contains("selected")).toBe(true);
+    });
   });
 });
