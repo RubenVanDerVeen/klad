@@ -770,6 +770,11 @@ async function restoreSessionOrNew(): Promise<void> {
       appendAndActivate(createTab(entry.text ?? "", m));
     }
   }
+  if (coll.tabs.length === 0) {
+    // Every restored file failed to open: no tabs, so the welcome state.
+    enterWelcomeState();
+    return;
+  }
   // Activate the tab the user had active (clamped index).
   const targetId = coll.tabs[session.activeIndex]?.id;
   if (targetId && targetId !== coll.activeId) {
