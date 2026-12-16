@@ -2,7 +2,6 @@ import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialo
 import { Settings, saveSettings } from "./settings";
 import {
   BUILTIN_THEMES,
-  COLOR_KEYS,
   applyTheme,
   isBuiltinId,
   isReservedName,
@@ -60,12 +59,38 @@ export const HUMAN_LABELS: Record<string, string> = {
   "err-fg": "Error text",
 };
 
-const EDITOR_FIELDSETS: Array<{ el: string; keys: readonly string[] }> = [
-  { el: "themeColorsBase", keys: COLOR_KEYS.slice(0, 9) },
-  { el: "themeColorsEditor", keys: COLOR_KEYS.slice(9, 15) },
-  { el: "themeColorsSyntax", keys: COLOR_KEYS.slice(15, 23) },
-  { el: "themeColorsErrors", keys: COLOR_KEYS.slice(23, 26) },
+const EDITOR_FIELDSETS: Array<{ el: string; keys: readonly ColorKey[] }> = [
+  {
+    el: "themeColorsBase",
+    keys: [
+      "bg", "panel-bg", "fg", "fg-muted", "border", "accent", "hover-bg",
+      "code-bg", "heading-border",
+    ],
+  },
+  {
+    el: "themeColorsEditor",
+    keys: [
+      "gutter-bg", "gutter-fg", "gutter-active-bg", "gutter-active-fg",
+      "caret", "selection-bg",
+    ],
+  },
+  {
+    el: "themeColorsSyntax",
+    keys: [
+      "tok-keyword", "tok-string", "tok-number", "tok-function",
+      "tok-interpolated", "tok-escape", "tok-comment", "tok-mono",
+    ],
+  },
+  {
+    el: "themeColorsErrors",
+    keys: ["err-bg", "err-border", "err-fg"],
+  },
 ];
+
+/** Path of a theme file inside the themes dir. */
+function themePath(dir: string, slug: string): string {
+  return `${dir}/${slug}.json`;
+}
 
 export function buildThemeRows(
   customs: Theme[],
@@ -149,9 +174,9 @@ function openThemeEditor(opts: EditorOptions): void {
     for (const key of fs.keys) {
       const input = document.createElement("input");
       input.type = "color";
-      input.value = candidate.colors[key as ColorKey];
+      input.value = candidate.colors[key];
       input.oninput = () => {
-        candidate.colors[key as ColorKey] = input.value;
+        candidate.colors[key] = input.value;
         applyTheme(candidate);
       };
       const label = document.createElement("label");
@@ -182,10 +207,10 @@ function openThemeEditor(opts: EditorOptions): void {
     }
     try {
       const dir = await themesDir();
-      const path = `${dir}/${slugifyThemeName(candidate.name)}.json`;
+      const path = themePath(dir, slugifyThemeName(candidate.name));
       await saveFile(path, serializeTheme(candidate), "UTF-8", "LF");
       if (opts.original && themeId(opts.original) !== slugifyThemeName(candidate.name)) {
-        await deleteFile(`${dir}/${themeId(opts.original)}.json`);
+        await deleteFile(themePath(dir, themeId(opts.original)));
       }
       opts.onSaved(candidate);
       dlg.close();
@@ -372,7 +397,7 @@ export async function openThemeDialog(options: ThemeDialogOptions): Promise<void
         return;
       }
       const dir = await themesDir();
-      const target = `${dir}/${slugifyThemeName(result.theme.name)}.json`;
+      const target = themePath(dir, slugifyThemeName(result.theme.name));
       await saveFile(target, serializeTheme(result.theme), "UTF-8", "LF");
       await refresh();
     } catch (e) {
@@ -385,7 +410,7 @@ export async function openThemeDialog(options: ThemeDialogOptions): Promise<void
     if (!confirmed) return;
     try {
       const dir = await themesDir();
-      await deleteFile(`${dir}/${themeId(candidate)}.json`);
+      await deleteFile(themePath(dir, themeId(candidate)));
       await refresh();
     } catch (e) {
       showError(`Could not delete theme: ${String(e)}`);

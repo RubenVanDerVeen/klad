@@ -1,4 +1,5 @@
 import { listDir, readFile, themesDir } from "./fileio";
+import type { DirEntry } from "./fileio";
 
 export type Appearance = "light" | "dark";
 
@@ -96,7 +97,7 @@ export const BUILTIN_THEMES: Theme[] = [
   GRUVBOX_DARK_THEME,
 ];
 
-export const RESERVED_IDS = ["light", "dark", "solarized-light", "gruvbox-dark"];
+const RESERVED_IDS = ["light", "dark", "solarized-light", "gruvbox-dark"];
 
 export function slugifyThemeName(name: string): string {
   return (
@@ -214,6 +215,8 @@ export function applyTheme(theme: Theme): void {
   root.dataset.theme = theme.appearance;
 }
 
+// Part of the public theme-model API per the approved color-themes design;
+// applyTheme overwrites all theme vars, so no production caller is needed today.
 export function clearAppliedVars(): void {
   const root = document.documentElement;
   for (const key of COLOR_KEYS) {
@@ -243,7 +246,7 @@ export async function loadCustomThemes(): Promise<Theme[]> {
     console.warn("themes: cannot resolve themes dir:", e);
     return themes;
   }
-  let entries;
+  let entries: DirEntry[];
   try {
     entries = await listDir(dir);
   } catch (e) {
