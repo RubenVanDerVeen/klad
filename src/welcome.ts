@@ -1,3 +1,4 @@
+import { basename } from "./document";
 import { loadRecentFolders } from "./recents";
 
 export interface WelcomeHooks {
@@ -48,7 +49,7 @@ function renderRecents(): void {
     row.className = "welcome-recent-row";
     const name = document.createElement("span");
     name.className = "welcome-recent-name";
-    name.textContent = dir.split(/[\\/]/).filter(Boolean).pop() ?? dir;
+    name.textContent = basename(dir);
     const path = document.createElement("span");
     path.className = "welcome-recent-path";
     path.textContent = dir;
