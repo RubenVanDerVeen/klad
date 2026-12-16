@@ -14,7 +14,7 @@
 | 2026-12-12 | Preview pane DOM: `.typst-doc` nesting, TS-built chrome, `typst-preview` class scope | active | [2026-12-12-typst-preview-pane-dom-decision.md](2026-12-12-typst-preview-pane-dom-decision.md) |
 | 2026-12-12 | Previews keep their own scroll; no editor-to-preview sync | active | [2026-12-12-preview-scroll-decoupling-decision.md](2026-12-12-preview-scroll-decoupling-decision.md) |
 | 2026-12-12 | Editor languages: bare typst Lezer grammar, plain `markdown()`, `DocKind` vocabulary | active | [2026-12-12-editor-language-selection-decision.md](2026-12-12-editor-language-selection-decision.md) |
-| 2026-12-12 | Highlight palette: CSS variables, typst.app light, derived dark | active | [2026-12-12-highlight-palette-css-vars-decision.md](2026-12-12-highlight-palette-css-vars-decision.md) |
+| 2026-12-12 | Highlight palette: CSS variables, typst.app light, derived dark | superseded | [2026-12-12-highlight-palette-css-vars-decision.md](2026-12-12-highlight-palette-css-vars-decision.md) |
 | 2026-12-12 | Jump offsets are UTF-8 bytes across the IPC boundary | active | [2026-12-12-utf8-offsets-ipc-decision.md](2026-12-12-utf8-offsets-ipc-decision.md) |
 | 2026-12-12 | Jump into an imported file opens or switches to that tab | active | [2026-12-12-typst-import-jump-tab-decision.md](2026-12-12-typst-import-jump-tab-decision.md) |
 | 2026-12-14 | Typst zoom bar: sticky top strip in #preview, no wrapper column, no Rust gesture work | active | [2026-12-14-preview-zoom-bar-top-strip-decision.md](2026-12-14-preview-zoom-bar-top-strip-decision.md) |

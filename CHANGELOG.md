@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+### Added
+
+- Color theme system: built-in Light, Dark, Solarized Light, and Gruvbox Dark themes
+  plus custom themes with a live-preview color editor; custom themes are portable
+  JSON files stored in the app data `themes/` directory, with import and export
+  via the Theme dialog.
+
 ## [0.14.0] - 2026-12-15
 
 ### Added
