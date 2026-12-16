@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- The line/column indicator in the status bar is left-aligned again instead
+  of sitting mid-bar.
+
 ## [0.16.0] - 2026-12-16
 
 ### Added
