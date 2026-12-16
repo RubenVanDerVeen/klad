@@ -90,6 +90,68 @@ body {
   padding: 0 16px;
 }
 #preview[hidden] { display: none; }
+
+/* ---- welcome empty state (no tabs open) ---- */
+#welcome {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#welcome[hidden] { display: none; }
+/* The editor pane yields to the welcome page (same :has(+ …) idiom as
+   #preview-handle:has(+ #preview[hidden])). */
+#editor:has(+ #welcome:not([hidden])) { display: none; }
+.welcome-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 32px 40px;
+  max-width: 420px;
+}
+.welcome-card h1 {
+  margin: 0;
+  font-size: 22px;
+}
+.welcome-card h2 {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.welcome-sub {
+  margin: 0;
+  color: var(--fg-muted);
+}
+.welcome-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.welcome-recent-row {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: var(--radius-s);
+  color: var(--fg);
+  font: inherit;
+  padding: 4px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.welcome-recent-row:hover { background: var(--hover-bg); }
+.welcome-recent-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.welcome-recent-name { display: block; }
+.welcome-recent-path { display: block; color: var(--fg-muted); font-size: 11px; }
+.welcome-empty { color: var(--fg-muted); font-style: italic; padding: 4px 8px; }
+
 #statusbar {
   display: flex;
   gap: 16px;
