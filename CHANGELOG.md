@@ -8,6 +8,18 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+### Added
+
+- The open file is highlighted in the sidebar file tree.
+
+### Changed
+
+- App-wide visual refresh: shared button, form field, and list-row styling
+  with hover, focus, and active states across all dialogs, the Typst package
+  manager, the theme picker and editor, tabs, the find/replace panel, and the
+  preview zoom bar; dimmed dialog backdrop, styled dialog headers, and slim
+  scrollbars.
+
 ## [0.15.0] - 2026-12-16
 
 ### Added
