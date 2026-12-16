@@ -20,9 +20,9 @@ Simple cross-platform Notepad replacement (Windows + Linux) with live Markdown p
 ## Editor
 
 - Line numbers in the gutter for every file type.
-- Syntax highlighting for Typst and Markdown source, in light and dark themes.
-  The Typst palette follows typst.app; the dark palette is derived from it,
-  since typst.app's dark colors are not public.
+- Syntax highlighting for Typst and Markdown source, colored by the current
+  theme; see [Themes](#themes). The Typst palette follows typst.app; the dark
+  palette is derived from it, since typst.app's dark colors are not public.
 
 ## Themes
 
