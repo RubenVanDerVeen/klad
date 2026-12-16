@@ -22,15 +22,15 @@
     <dialog id="savePrompt">
       <p id="savePromptMsg"></p>
       <div class="dlg-buttons">
-        <button id="btnSave">Save</button>
-        <button id="btnDiscard">Don't Save</button>
-        <button id="btnCancel">Cancel</button>
+        <button id="btnSave" class="btn primary">Save</button>
+        <button id="btnDiscard" class="btn danger">Don't Save</button>
+        <button id="btnCancel" class="btn">Cancel</button>
       </div>
     </dialog>
 
     <dialog id="errorBox">
       <p id="errorMsg"></p>
-      <div class="dlg-buttons"><button id="btnErrOk">OK</button></div>
+      <div class="dlg-buttons"><button id="btnErrOk" class="btn primary">OK</button></div>
     </dialog>
 
     <dialog id="fontDialog">
@@ -52,8 +52,8 @@
         </label>
       </p>
       <div class="dlg-buttons">
-        <button id="btnFontOk">OK</button>
-        <button id="btnFontCancel">Cancel</button>
+        <button id="btnFontOk" class="btn primary">OK</button>
+        <button id="btnFontCancel" class="btn">Cancel</button>
       </div>
     </dialog>
 
@@ -61,14 +61,14 @@
       <h3>Themes</h3>
       <ul id="themeList" class="theme-list"></ul>
       <div class="dlg-buttons">
-        <button id="btnThemeNew">New…</button>
-        <button id="btnThemeImport">Import…</button>
-        <button id="btnThemeEdit">Edit…</button>
-        <button id="btnThemeExport">Export…</button>
-        <button id="btnThemeDelete">Delete</button>
+        <button id="btnThemeNew" class="btn">New…</button>
+        <button id="btnThemeImport" class="btn">Import…</button>
+        <button id="btnThemeEdit" class="btn">Edit…</button>
+        <button id="btnThemeExport" class="btn">Export…</button>
+        <button id="btnThemeDelete" class="btn danger">Delete</button>
         <span class="dlg-spacer"></span>
-        <button id="btnThemeOk">OK</button>
-        <button id="btnThemeCancel">Cancel</button>
+        <button id="btnThemeOk" class="btn primary">OK</button>
+        <button id="btnThemeCancel" class="btn">Cancel</button>
       </div>
     </dialog>
 
@@ -90,8 +90,8 @@
       <p class="theme-editor-hint">Changes preview live. Cancel reverts.</p>
       <div class="dlg-buttons">
         <span class="dlg-spacer"></span>
-        <button id="btnThemeEditorSave">Save</button>
-        <button id="btnThemeEditorCancel">Cancel</button>
+        <button id="btnThemeEditorSave" class="btn primary">Save</button>
+        <button id="btnThemeEditorCancel" class="btn">Cancel</button>
       </div>
     </dialog>
 
@@ -99,8 +99,8 @@
       <p id="confirmBoxText"></p>
       <div class="dlg-buttons">
         <span class="dlg-spacer"></span>
-        <button id="btnConfirmOk">OK</button>
-        <button id="btnConfirmCancel">Cancel</button>
+        <button id="btnConfirmOk" class="btn primary">OK</button>
+        <button id="btnConfirmCancel" class="btn">Cancel</button>
       </div>
     </dialog>
 
@@ -110,14 +110,14 @@
       <form id="pkgAddForm" class="pkg-add" autocomplete="off">
         <input id="pkgUrl" type="text" placeholder="Git URL" aria-label="Git URL" />
         <input id="pkgNamespace" type="text" value="local" aria-label="Namespace" />
-        <button type="submit">Add</button>
+        <button type="submit" class="btn primary">Add</button>
       </form>
       <p class="pkg-actions">
-        <button id="pkgPullAll" type="button">Pull all</button>
+        <button id="pkgPullAll" type="button" class="btn">Pull all</button>
       </p>
       <div id="pkgTable" class="pkg-table"></div>
       <div class="dlg-buttons">
-        <button id="pkgClose">Close</button>
+        <button id="pkgClose" class="btn">Close</button>
       </div>
     </dialog>
 
