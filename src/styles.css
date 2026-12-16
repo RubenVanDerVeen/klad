@@ -346,7 +346,6 @@ dialog h3 {
 #preview-error .preview-error-close {
   flex: none;
   margin-left: auto;
-  cursor: pointer;
   color: inherit;
   padding: 0 4px;
   font-family: inherit;
@@ -391,7 +390,6 @@ dialog h3 {
 }
 .tab[data-dirty="true"] .tab-dot { display: inline-block; }
 .tab-close {
-  cursor: pointer;
   color: var(--fg-muted);
   padding: 0 4px;
   font-size: 14px;
@@ -399,7 +397,6 @@ dialog h3 {
 }
 .tab-close:hover { color: var(--fg); }
 #new-tab {
-  cursor: pointer;
   font-size: 16px;
   padding: 0 8px;
   color: var(--fg-muted);
@@ -515,7 +512,6 @@ body.pane-resizing { cursor: col-resize; user-select: none; }
 }
 .typst-zoom button {
   padding: 2px 8px;
-  cursor: pointer;
   font: inherit;
 }
 .typst-zoom-label {
