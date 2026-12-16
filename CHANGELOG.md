@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-16
+
 ### Added
 
 - Color theme system: built-in Light, Dark, Solarized Light, and Gruvbox Dark themes
@@ -228,3 +230,4 @@ Initial release: cross-platform Notepad replacement with live Markdown preview (
 [0.12.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.12.0
 [0.13.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.13.0
 [0.14.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.14.0
+[0.15.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.15.0
