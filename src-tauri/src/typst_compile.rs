@@ -9,7 +9,11 @@
 //! - `typst::World` trait requires: `library`, `book`, `main`, `source`, `file`,
 //!   `font`, `today` (no `package`/`resolve` in this version).
 //! - `typst::Source::detached(text) -> Source` (root = `/main.typ`, interned
-//!   via `RootedPath`/`VirtualRoot::Project`).
+//!   via `RootedPath`/`VirtualRoot::Project`); the detached entry file keeps
+//!   that id so a detached compile reuses its parsed source.
+//! - `typst_syntax::Source::replace(&str) -> Range<usize>` patches a source
+//!   in place: it diffs old/new by common prefix/suffix and reparses only
+//!   the edited region (falling back to a full parse when it cannot).
 //! - `typst_assets::fonts() -> impl Iterator<Item = &'static [u8]>` (feature
 //!   `fonts`); paired with `Font::new(Bytes::new(bytes), 0)` and
 //!   `FontBook::push(info)`.
@@ -24,14 +28,19 @@
 //! `source()` / `file()` resolve to files on disk under `root`, with
 //! `overrides` (forward-slash relpaths of dirty buffers) shadowing the disk.
 //! `VirtualRoot::Project` is a unit variant in 0.15.1, so the project root
-//! path lives in `SingleFileWorld.project_root` rather than on the FileId.
+//! path lives in `SingleFileWorld.context` rather than on the FileId.
+//!
+//! Live preview keeps a session of parsed sources: an edit patches the
+//! stored `Source` (only the edited region is reparsed) instead of parsing
+//! the file again, and the session is dropped when the compile context
+//! changes, so another project's files cannot leak into a preview.
 
 use serde::Serialize;
 use std::collections::HashMap;
 #[cfg(feature = "typst")]
 use std::path::PathBuf;
 #[cfg(feature = "typst")]
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 #[cfg(feature = "typst")]
 use std::time::{SystemTime, UNIX_EPOCH};
 #[cfg(feature = "typst")]
@@ -43,7 +52,7 @@ use typst::introspection::PagedPosition;
 #[cfg(feature = "typst")]
 use typst::layout::{Abs, Point};
 #[cfg(feature = "typst")]
-use typst::syntax::{RootedPath, Source, VirtualPath, VirtualRoot};
+use typst::syntax::{FileId, RootedPath, Source, VirtualPath, VirtualRoot};
 #[cfg(feature = "typst")]
 use typst::text::{Font, FontBook};
 #[cfg(feature = "typst")]
@@ -67,7 +76,7 @@ fn unavailable() -> String {
     format!("{TYPST_UNAVAILABLE}: Typst preview is not available in this build")
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, PartialEq, Serialize)]
 pub struct TypstError {
     pub message: String,
     pub line: Option<u32>,
@@ -85,7 +94,7 @@ pub struct TypstResult {
 }
 
 /// Page dimensions in typst pt.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct PageSize {
     pub width: f64,
     pub height: f64,
@@ -111,6 +120,10 @@ pub struct PagePoint {
 pub struct PreviewCache {
     #[cfg(feature = "typst")]
     inner: Mutex<Option<CachedCompile>>,
+    /// Parsed sources kept across compiles, so an edit reparses only the
+    /// changed region instead of the whole file.
+    #[cfg(feature = "typst")]
+    session: Arc<Mutex<SourceSession>>,
 }
 
 #[cfg(feature = "typst")]
@@ -118,6 +131,65 @@ struct CachedCompile {
     gen: u64,
     world: SingleFileWorld,
     doc: typst_layout::PagedDocument,
+}
+
+/// Which files a compile may touch.
+///
+/// Sources are reused only inside the same context: `FileId`s are interned
+/// per virtual path, so the same relative path in two projects - or two
+/// detached files - shares an id and would otherwise serve each other's
+/// content.
+#[cfg(feature = "typst")]
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum CompileContext {
+    /// Files resolve under the project root.
+    Rooted(PathBuf),
+    /// Single-file compile; only the entry file exists.
+    Detached(Option<PathBuf>),
+}
+
+/// Parsed sources kept across compiles, keyed by context and file id.
+#[cfg(feature = "typst")]
+#[derive(Default)]
+struct SourceSession {
+    /// Context of the last compile; a change drops the cached sources.
+    context: Option<CompileContext>,
+    sources: HashMap<(CompileContext, FileId), Source>,
+}
+
+#[cfg(feature = "typst")]
+impl SourceSession {
+    /// Start a compile in `context`, dropping the sources of the previous
+    /// context so another project's files cannot leak into this preview.
+    fn enter(&mut self, context: &CompileContext) {
+        if self.context.as_ref() != Some(context) {
+            self.sources.clear();
+            self.context = Some(context.clone());
+        }
+    }
+
+    /// The source for `id` carrying exactly `text`.
+    ///
+    /// Unchanged text reuses the parsed tree; changed text is patched, so
+    /// only the edited region is reparsed.
+    fn source(&mut self, context: &CompileContext, id: FileId, text: &str) -> Source {
+        let key = (context.clone(), id);
+        let mut cached = self.sources.remove(&key);
+        let source = match cached.as_mut() {
+            Some(cached) => {
+                if cached.text() != text {
+                    cached.replace(text);
+                }
+                (*cached).clone()
+            }
+            None => Source::new(id, text.to_string()),
+        };
+        // Invariant: a served source carries the text it was asked for; a
+        // stale source would preview older content than the buffer holds.
+        debug_assert_eq!(source.text(), text);
+        self.sources.insert(key, source.clone());
+        source
+    }
 }
 
 #[cfg(feature = "typst")]
@@ -128,6 +200,22 @@ impl PreviewCache {
         let gen = guard.as_ref().map_or(1, |c| c.gen + 1);
         *guard = Some(CachedCompile { gen, world, doc });
         gen
+    }
+
+    /// State every world of this preview shares.
+    fn shared(&self) -> WorldShared {
+        WorldShared {
+            packages: system_packages().clone(),
+            session: self.session.clone(),
+        }
+    }
+
+    /// Source of the entry file, taken from the session so an edit reparses
+    /// only the changed region.
+    fn entry_source(&self, context: &CompileContext, id: FileId, text: &str) -> Source {
+        let mut session = self.session.lock().expect("source session poisoned");
+        session.enter(context);
+        session.source(context, id, text)
     }
 
     #[cfg(test)]
@@ -143,47 +231,50 @@ fn _assert_preview_cache_is_send_sync() {
     is_send_sync::<PreviewCache>();
 }
 
+/// Process-wide state every world of a preview shares.
+#[cfg(feature = "typst")]
+#[derive(Clone)]
+struct WorldShared {
+    packages: Arc<SystemPackages>,
+    session: Arc<Mutex<SourceSession>>,
+}
+
+#[cfg(feature = "typst")]
+impl WorldShared {
+    /// Source for `id` carrying `text`, taken from the session so an
+    /// unchanged file is not reparsed.
+    fn session_source(&self, context: &CompileContext, id: FileId, text: &str) -> Source {
+        let mut session = self.session.lock().expect("source session poisoned");
+        session.source(context, id, text)
+    }
+}
+
 /// v1 World with an optional workspace overlay: source from the editor
-/// buffer, embedded fonts, package lookup matching the typst CLI, and (when
-/// `project_root` is `Some`) project-rooted file lookups against that root
-/// with an `overrides` hashmap shadowing dirty buffers.
+/// buffer, embedded fonts, package lookup matching the typst CLI, and (for a
+/// rooted context) project-rooted file lookups against that root with an
+/// `overrides` hashmap shadowing dirty buffers.
 #[cfg(feature = "typst")]
 struct SingleFileWorld {
     source: Source,
-    project_root: Option<PathBuf>,
+    context: CompileContext,
     overrides: HashMap<String, String>,
-    packages: SystemPackages,
-    library: OnceLock<LazyHash<typst::Library>>,
-    book: OnceLock<LazyHash<FontBook>>,
+    shared: WorldShared,
 }
 
 #[cfg(feature = "typst")]
 impl SingleFileWorld {
     // klad's editor buffer is already LF-normalized (AGENTS.md); no CRLF here.
-    fn detached(text: String, packages: SystemPackages) -> Self {
-        Self {
-            source: Source::detached(text),
-            project_root: None,
-            overrides: HashMap::new(),
-            packages,
-            library: OnceLock::new(),
-            book: OnceLock::new(),
-        }
-    }
-
-    fn with_root(
+    fn new(
         source: Source,
-        project_root: PathBuf,
+        context: CompileContext,
         overrides: HashMap<String, String>,
-        packages: SystemPackages,
+        shared: WorldShared,
     ) -> Self {
         Self {
             source,
-            project_root: Some(project_root),
+            context,
             overrides,
-            packages,
-            library: OnceLock::new(),
-            book: OnceLock::new(),
+            shared,
         }
     }
 
@@ -193,26 +284,42 @@ impl SingleFileWorld {
     // human typing rates — add an in-memory cache only if preview feels slow.
     fn package_file(
         &self,
-        id: typst::syntax::FileId,
+        id: FileId,
         spec: &typst::syntax::package::PackageSpec,
     ) -> Result<Bytes, FileError> {
-        let root = self.packages.obtain(spec)?;
+        let root = self.shared.packages.obtain(spec)?;
         root.load(id.vpath())
     }
 }
 
 /// Package lookup matching the typst CLI: OS data dir, OS cache dir, then
 /// download from packages.typst.org for the `preview` namespace.
+///
+/// Built once per process: the handle only knows directories, so rebuilding
+/// it per compile buys nothing.
 #[cfg(feature = "typst")]
-fn system_packages() -> SystemPackages {
-    SystemPackages::from_parts(
-        FsPackages::system_data(),
-        FsPackages::system_cache(),
-        UniversePackages::new(SystemDownloader::new(concat!(
-            "klad/",
-            env!("CARGO_PKG_VERSION")
-        ))),
-    )
+fn system_packages() -> &'static Arc<SystemPackages> {
+    static PACKAGES: OnceLock<Arc<SystemPackages>> = OnceLock::new();
+    PACKAGES.get_or_init(|| {
+        Arc::new(SystemPackages::from_parts(
+            FsPackages::system_data(),
+            FsPackages::system_cache(),
+            UniversePackages::new(SystemDownloader::new(concat!(
+                "klad/",
+                env!("CARGO_PKG_VERSION")
+            ))),
+        ))
+    })
+}
+
+/// The typst standard library, built once per process.
+///
+/// `Library::default()` is expensive and never changes; the `LazyHash` keeps
+/// its hash cached, so comemo sees the same library across compiles.
+#[cfg(feature = "typst")]
+fn library() -> &'static LazyHash<typst::Library> {
+    static LIBRARY: OnceLock<LazyHash<typst::Library>> = OnceLock::new();
+    LIBRARY.get_or_init(|| LazyHash::new(typst::Library::default()))
 }
 
 // ponytail: OnceLock rather than LazyLock — `world` instances are short-lived
@@ -237,23 +344,34 @@ fn fonts() -> &'static (LazyHash<FontBook>, Vec<Font>) {
     })
 }
 
+/// File id of the entry file in a detached compile.
+///
+/// Matches the id `Source::detached` assigns, so a detached compile reuses
+/// the source parsed for the previous edit.
+#[cfg(feature = "typst")]
+fn detached_id() -> FileId {
+    static ID: OnceLock<FileId> = OnceLock::new();
+    *ID.get_or_init(|| {
+        let vpath = VirtualPath::new("main.typ").expect("\"main.typ\" is a valid virtual path");
+        RootedPath::new(VirtualRoot::Project, vpath).intern()
+    })
+}
+
 #[cfg(feature = "typst")]
 impl World for SingleFileWorld {
     fn library(&self) -> &LazyHash<typst::Library> {
-        self.library
-            .get_or_init(|| LazyHash::new(typst::Library::default()))
+        library()
     }
 
     fn book(&self) -> &LazyHash<FontBook> {
-        self.book
-            .get_or_init(|| LazyHash::new(fonts().0.clone().into_inner()))
+        &fonts().0
     }
 
-    fn main(&self) -> typst::syntax::FileId {
+    fn main(&self) -> FileId {
         self.source.id()
     }
 
-    fn source(&self, id: typst::syntax::FileId) -> typst::diag::FileResult<Source> {
+    fn source(&self, id: FileId) -> typst::diag::FileResult<Source> {
         if id == self.source.id() {
             return Ok(self.source.clone());
         }
@@ -265,7 +383,7 @@ impl World for SingleFileWorld {
         }
 
         // Project-rooted lookup.
-        let Some(root) = &self.project_root else {
+        let CompileContext::Rooted(root) = &self.context else {
             return Err(FileError::NotFound(PathBuf::from(
                 id.vpath().get_with_slash(),
             )));
@@ -273,15 +391,17 @@ impl World for SingleFileWorld {
         // Use the no-leading-slash form so override keys (forward-slash
         // relpaths) match directly.
         let rel = id.vpath().get_without_slash().to_string();
-        if let Some(text) = self.overrides.get(&rel) {
-            return Ok(Source::new(id, text.clone()));
-        }
-        let path = id.vpath().realize(root).map_err(FileError::Realize)?;
-        let text = std::fs::read_to_string(&path).map_err(|e| FileError::from_io(e, &path))?;
-        Ok(Source::new(id, text))
+        let text = match self.overrides.get(&rel) {
+            Some(text) => text.clone(),
+            None => {
+                let path = id.vpath().realize(root).map_err(FileError::Realize)?;
+                std::fs::read_to_string(&path).map_err(|e| FileError::from_io(e, &path))?
+            }
+        };
+        Ok(self.shared.session_source(&self.context, id, &text))
     }
 
-    fn file(&self, id: typst::syntax::FileId) -> typst::diag::FileResult<Bytes> {
+    fn file(&self, id: FileId) -> typst::diag::FileResult<Bytes> {
         if id == self.source.id() {
             return Ok(Bytes::from_string(self.source.text().to_string()));
         }
@@ -291,7 +411,7 @@ impl World for SingleFileWorld {
         }
 
         // Project-rooted lookup (raw bytes, e.g. images).
-        let Some(root) = &self.project_root else {
+        let CompileContext::Rooted(root) = &self.context else {
             return Err(FileError::NotFound(PathBuf::from(
                 id.vpath().get_with_slash(),
             )));
@@ -455,23 +575,21 @@ pub fn compile_impl(
     root: Option<String>,
     overrides: HashMap<String, String>,
 ) -> Result<TypstResult, String> {
-    let packages = system_packages();
     // Choose entry source: project-rooted when both `path` and `root` are
     // supplied and `path` lies under `root`; detached fallback otherwise.
     if let (Some(p), Some(r)) = (path.as_deref(), root.as_deref()) {
         if let Some(rel) = rel_path_under(r, p) {
             let vpath = VirtualPath::new(rel.as_str()).map_err(|e| e.to_string())?;
             let id = RootedPath::new(VirtualRoot::Project, vpath).intern();
-            let world = SingleFileWorld::with_root(
-                Source::new(id, text),
-                PathBuf::from(r),
-                overrides,
-                packages,
-            );
+            let context = CompileContext::Rooted(PathBuf::from(r));
+            let source = cache.entry_source(&context, id, &text);
+            let world = SingleFileWorld::new(source, context, overrides, cache.shared());
             return compile_with_world(cache, world);
         }
     }
-    let world = SingleFileWorld::detached(text, packages);
+    let context = CompileContext::Detached(path.map(PathBuf::from));
+    let source = cache.entry_source(&context, detached_id(), &text);
+    let world = SingleFileWorld::new(source, context, overrides, cache.shared());
     compile_with_world(cache, world)
 }
 
@@ -539,8 +657,15 @@ pub fn jump_from_cursor_impl(cache: &PreviewCache, gen: u64, byte: usize) -> Vec
 
 #[cfg(all(test, feature = "typst"))]
 fn compile_with_packages(text: String, packages: SystemPackages) -> Result<TypstResult, String> {
-    let world = SingleFileWorld::detached(text, packages);
-    compile_with_world(&PreviewCache::default(), world)
+    let cache = PreviewCache::default();
+    let context = CompileContext::Detached(None);
+    let source = cache.entry_source(&context, detached_id(), &text);
+    let shared = WorldShared {
+        packages: Arc::new(packages),
+        session: cache.session.clone(),
+    };
+    let world = SingleFileWorld::new(source, context, HashMap::new(), shared);
+    compile_with_world(&cache, world)
 }
 
 #[cfg(feature = "typst")]
@@ -960,5 +1085,139 @@ mod tests {
         std::fs::remove_dir_all(&root).ok();
         assert!(result.errors.is_empty(), "errors: {:?}", result.errors);
         assert_eq!(result.pages.len(), 1);
+    }
+
+    /// Compile `text` in `root` through the given cache.
+    fn compile_in_project(cache: &PreviewCache, root: &Path, text: &str) -> TypstResult {
+        compile_impl(
+            cache,
+            text.to_string(),
+            Some(root.join("main.typ").to_string_lossy().into_owned()),
+            Some(root.to_string_lossy().into_owned()),
+            HashMap::new(),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn patched_source_compiles_like_a_fresh_parse() {
+        let cache = PreviewCache::default();
+        let first = compile_for_test(&cache, "Hello _world_");
+        assert!(first.errors.is_empty(), "{:?}", first.errors);
+        // Each text is a different shape of edit: a word change, a wholesale
+        // replacement, a deletion, and code.
+        for edited in [
+            "Hello _brave_ world",
+            "Completely different document",
+            "Hello",
+            "#let x = 1\n#x",
+        ] {
+            let patched = compile_for_test(&cache, edited);
+            assert!(patched.errors.is_empty(), "{:?}", patched.errors);
+            // A stateless compile of the same text must render the same pages.
+            let fresh = compile_for_test(&PreviewCache::default(), edited);
+            assert_eq!(patched.pages, fresh.pages, "text: {edited:?}");
+            assert_eq!(patched.page_sizes, fresh.page_sizes, "text: {edited:?}");
+        }
+    }
+
+    #[test]
+    fn unchanged_text_reuses_the_parsed_source() {
+        let cache = PreviewCache::default();
+        let first = compile_for_test(&cache, "Hello _world_");
+        let second = compile_for_test(&cache, "Hello _world_");
+        assert_eq!(first.pages, second.pages);
+        assert_eq!(second.gen, first.gen + 1, "generation stays monotonic");
+    }
+
+    #[test]
+    fn session_source_always_carries_the_requested_text() {
+        let mut session = SourceSession::default();
+        let context = CompileContext::Detached(None);
+        let id = detached_id();
+        for text in [
+            "",
+            "Hello",
+            "Hello world",
+            "Hello brave world",
+            "#let x = 1",
+        ] {
+            let source = session.source(&context, id, text);
+            assert_eq!(source.text(), text);
+            let cached = session
+                .sources
+                .get(&(context.clone(), id))
+                .expect("entry stays cached");
+            assert_eq!(cached.text(), text);
+        }
+    }
+
+    #[test]
+    fn compiled_entry_source_matches_the_compiled_text() {
+        let cache = PreviewCache::default();
+        let text = "Hello _world_";
+        compile_for_test(&cache, text);
+        let session = cache.session.lock().expect("session poisoned");
+        let source = session
+            .sources
+            .get(&(CompileContext::Detached(None), detached_id()))
+            .expect("entry is cached");
+        assert_eq!(source.text(), text);
+    }
+
+    #[test]
+    fn edited_import_is_reparsed_and_not_stale() {
+        let root = fixture_dir("ws_session_import");
+        write_file(&root, "lib.typ", "#let greeting = [hi]");
+        let entry = "#import \"lib.typ\": greeting\n#greeting";
+        let cache = PreviewCache::default();
+        let first = compile_in_project(&cache, &root, entry);
+        assert!(first.errors.is_empty(), "errors: {:?}", first.errors);
+
+        // The import changes in the editor: the preview must follow.
+        let mut overrides = HashMap::new();
+        overrides.insert("lib.typ".to_string(), "#let greeting = [bye]".to_string());
+        let second = compile_impl(
+            &cache,
+            entry.to_string(),
+            Some(root.join("main.typ").to_string_lossy().into_owned()),
+            Some(root.to_string_lossy().into_owned()),
+            overrides,
+        )
+        .unwrap();
+        assert!(second.errors.is_empty(), "errors: {:?}", second.errors);
+        assert_ne!(first.pages, second.pages, "preview must follow the edit");
+
+        let child_id =
+            RootedPath::new(VirtualRoot::Project, VirtualPath::new("lib.typ").unwrap()).intern();
+        let session = cache.session.lock().expect("session poisoned");
+        let source = session
+            .sources
+            .iter()
+            .find(|((_, id), _)| *id == child_id)
+            .map(|(_, source)| source)
+            .expect("import is cached");
+        assert_eq!(source.text(), "#let greeting = [bye]");
+        std::fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn another_project_does_not_reuse_the_first_projects_sources() {
+        let first_root = fixture_dir("ws_session_project_a");
+        let second_root = fixture_dir("ws_session_project_b");
+        write_file(&first_root, "lib.typ", "#let greeting = [alpha]");
+        write_file(&second_root, "lib.typ", "#let greeting = [beta]");
+        let entry = "#import \"lib.typ\": greeting\n#greeting";
+        let cache = PreviewCache::default();
+        let first = compile_in_project(&cache, &first_root, entry);
+        let second = compile_in_project(&cache, &second_root, entry);
+        assert!(first.errors.is_empty(), "errors: {:?}", first.errors);
+        assert!(second.errors.is_empty(), "errors: {:?}", second.errors);
+        assert_ne!(
+            first.pages, second.pages,
+            "the second project must not preview the first one's files"
+        );
+        std::fs::remove_dir_all(&first_root).ok();
+        std::fs::remove_dir_all(&second_root).ok();
     }
 }

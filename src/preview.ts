@@ -184,34 +184,127 @@ function withScrollPreserved(fn: () => void): void {
   after.scrollLeft = left;
 }
 
-function applyTypstResult(result: TypstResult): void {
-  if (result.errors.length > 0) {
-    showErrorBar(result.errors);
-    return; // keep last-good pane contents
-  }
+/**
+ * True after a failed compile: the pane still shows the last-good content, so
+ * the next success has to rebuild (the error bar is a pane child).
+ */
+let applyFailed = false;
+
+/** The page nodes of the rendered doc, or null when the pane holds no typst doc. */
+function renderedPageEls(): HTMLElement[] | null {
+  const doc = pane().querySelector<HTMLElement>(".typst-doc");
+  if (!doc) return null;
+  return Array.from(doc.querySelectorAll<HTMLElement>(".typst-page"));
+}
+
+/** True when the compiled pages are byte-identical to the applied ones. */
+function pagesUnchanged(cache: string[], pages: string[]): boolean {
+  return cache.length === pages.length && cache.every((svg, i) => svg === pages[i]);
+}
+
+/**
+ * Replace the whole doc: a changed page count invalidates the cached pages,
+ * so every page is re-parsed and re-laid out.
+ */
+function rebuildTypst(p: HTMLElement, result: TypstResult): void {
   hideErrorBar();
-  const p = pane();
+  applyFailed = false;
   p.classList.add("typst-preview"); // scopes the flex layout to typst renders
   withScrollPreserved(() => {
-    p.innerHTML = `<div class="typst-doc">${result.pages
-      .map((svg) => `<div class="typst-page">${svg}</div>`)
-      .join("")}</div>`;
-    lastRender = { gen: result.gen, pageSizes: result.page_sizes };
+    p.innerHTML =
+      `<div class="typst-doc"><div class="typst-pages"><div class="typst-layer">` +
+      result.pages.map((svg) => `<div class="typst-page">${svg}</div>`).join("") +
+      `</div></div></div>`;
+    lastRender = { gen: result.gen, pageSizes: result.page_sizes, pages: [...result.pages] };
     ensureZoomBar(p);
+    refreshFitWidth();
+    measureNaturalSize();
     refreshZoomUI();
   });
   observeTypstDoc();
+}
+
+/**
+ * Patch the pages whose SVG changed and leave the other page nodes alone: an
+ * unchanged page keeps its node, so it is never re-parsed or re-laid out, and
+ * the scroll position stays put because the nodes persist.
+ */
+function patchTypstPages(p: HTMLElement, pageEls: HTMLElement[], result: TypstResult): void {
+  const cache = lastRender?.pages ?? [];
+  for (let i = 0; i < result.pages.length; i++) {
+    if (cache[i] === result.pages[i]) continue;
+    pageEls[i]!.innerHTML = result.pages[i]!;
+  }
+  const prevSizes = lastRender?.pageSizes ?? [];
+  const sizesChanged =
+    prevSizes.length !== result.page_sizes.length ||
+    prevSizes.some(
+      (s, i) =>
+        s.width !== result.page_sizes[i]!.width || s.height !== result.page_sizes[i]!.height,
+    );
+  lastRender = { gen: result.gen, pageSizes: result.page_sizes, pages: [...result.pages] };
+  p.classList.add("typst-preview");
+  // the layer's box only moves when a page size moved: re-measure then, and
+  // keep the cached natural size otherwise (a forced reflow per keystroke)
+  if (sizesChanged) measureNaturalSize();
+  refreshZoomUI();
+}
+
+function applyTypstResult(result: TypstResult): void {
+  if (result.errors.length > 0) {
+    showErrorBar(result.errors);
+    applyFailed = true; // the next success rebuilds: the bar is a pane child
+    return; // keep last-good pane contents
+  }
+  const p = pane();
+  const cache = lastRender?.pages;
+  const pageEls = renderedPageEls();
+  // the doc must be on screen and hold one page per compiled page: otherwise
+  // the cache describes a pane that is no longer there
+  if (
+    !applyFailed &&
+    cache &&
+    pageEls &&
+    cache.length === result.pages.length &&
+    pageEls.length === result.pages.length
+  ) {
+    if (pagesUnchanged(cache, result.pages)) {
+      // byte-identical output: no DOM write, no re-measure, no scroll dance
+      lastRender = { gen: result.gen, pageSizes: result.page_sizes, pages: [...result.pages] };
+      return;
+    }
+    patchTypstPages(p, pageEls, result);
+    return;
+  }
+  rebuildTypst(p, result);
 }
 
 // --- typst preview zoom ----------------------------------------------------
 
 const PT_TO_PX = 96 / 72;
 
+// Must match the page gap in styles.css (.typst-layer).
+const PAGE_GAP_PX = 16;
+
 // 0 = fit width; else an explicit percent (10..500).
 let previewZoom = 0;
 
-// Last successful typst render; gen is consumed by the jump path.
-let lastRender: { gen: number; pageSizes: PageSize[] } | null = null;
+// Natural (unzoomed) size of the page layer, cached per render: the zoom
+// only rescales this box, the SVG layout is never rebuilt.
+let naturalSize = { width: 0, height: 0 };
+
+// The doc's content width, the fit-width reference. Cached so a zoom tick
+// never reads layout (a forced synchronous reflow) right after a style write.
+let fitWidthPx = 0;
+
+// Last zoom applied to the current layer. A repeat of the same percent must
+// not touch the DOM, or the fit-mode resize observer would keep re-triggering.
+let appliedLayer: HTMLElement | null = null;
+let appliedPercent = 0;
+
+// Last successful typst render; gen is consumed by the jump path, pages are
+// the diff basis for the in-place page patch.
+let lastRender: { gen: number; pageSizes: PageSize[]; pages: string[] } | null = null;
 
 let zoomBarEl: HTMLElement | null = null;
 
@@ -226,26 +319,83 @@ export function computeFitScale(paneWidth: number, pageSizes: { width: number }[
   return Math.min(500, Math.max(10, ((paneWidth - 32) / maxPx) * 100));
 }
 
+/** The scaled box that gives the doc its scroll extent. */
+function sizerEl(): HTMLElement | null {
+  return pane().querySelector<HTMLElement>(".typst-pages");
+}
+
+/** The transform target: the pages at their natural size. */
+function layerEl(): HTMLElement | null {
+  return pane().querySelector<HTMLElement>(".typst-layer");
+}
+
 function effectiveZoomPercent(): number {
   if (previewZoom !== 0) return previewZoom;
   // the doc's clientWidth excludes its own scrollbar: the exact fit width
-  const doc = pane().querySelector<HTMLElement>(".typst-doc");
-  const width = doc ? doc.clientWidth : pane().clientWidth;
+  const width = fitWidthPx || scrollEl().clientWidth;
   return computeFitScale(width, lastRender?.pageSizes ?? []);
 }
 
-/** Zoom the pages, not the doc: the doc stays the unzoomed scroll container. */
-function applyZoom(docEl: HTMLElement): void {
-  const z = String(effectiveZoomPercent() / 100);
-  docEl.querySelectorAll<HTMLElement>(".typst-page").forEach((page) => {
-    page.style.setProperty("zoom", z);
-  });
+/** Cache the fit-width reference; the read is a layout flush, so it is rare. */
+function refreshFitWidth(): void {
+  // always assign: a stale width would fit the pages to the wrong pane size
+  fitWidthPx = scrollEl().clientWidth;
 }
 
+/**
+ * Cache the natural size of the page layer. Zooming rescales the layer with a
+ * compositor transform, so the size is read once per render, never per tick.
+ */
+function measureNaturalSize(): void {
+  const layer = layerEl();
+  const width = layer?.offsetWidth ?? 0;
+  const height = layer?.offsetHeight ?? 0;
+  naturalSize = width > 0 && height > 0 ? { width, height } : naturalSizeFromPages();
+  appliedLayer = null; // a fresh layer: re-apply the zoom to it
+}
+
+/** Fallback size when the layer cannot be measured (hidden pane, no layout). */
+function naturalSizeFromPages(): { width: number; height: number } {
+  const sizes = lastRender?.pageSizes ?? [];
+  if (!sizes.length) return { width: 0, height: 0 };
+  const width = Math.max(...sizes.map((p) => p.width)) * PT_TO_PX;
+  const height =
+    sizes.reduce((sum, p) => sum + p.height * PT_TO_PX, 0) + PAGE_GAP_PX * (sizes.length - 1);
+  return { width, height };
+}
+
+/**
+ * Scale the page layer with a compositor transform and resize the sizer box
+ * to the scaled size, so the doc's scroll extent follows the zoom. The pages
+ * keep their natural size: no reflow, no re-layout of the SVG per tick.
+ */
+function applyZoom(): void {
+  const layer = layerEl();
+  const sizer = sizerEl();
+  if (!layer || !sizer) return;
+  const percent = effectiveZoomPercent();
+  if (layer === appliedLayer && percent === appliedPercent) return; // no write, no observer loop
+  appliedLayer = layer;
+  appliedPercent = percent;
+  const z = percent / 100;
+  layer.style.transform = `scale(${z})`;
+  sizer.style.width = `${naturalSize.width * z}px`;
+  sizer.style.height = `${naturalSize.height * z}px`;
+}
+
+let persistTimer: ReturnType<typeof setTimeout> | undefined;
+
+/**
+ * Persist the zoom on a trailing debounce: a trackpad wheel fires dozens of
+ * ticks per second and every write re-parses the whole settings blob.
+ */
 function persistPreviewZoom(z: number): void {
-  const s = loadSettings(); // fresh parse: don't clobber the other settings
-  s.previewZoom = z;
-  saveSettings(s);
+  clearTimeout(persistTimer);
+  persistTimer = setTimeout(() => {
+    const s = loadSettings(); // fresh parse: don't clobber the other settings
+    s.previewZoom = z;
+    saveSettings(s);
+  }, 300);
 }
 
 function setPreviewZoom(z: number): void {
@@ -259,10 +409,33 @@ function nudgePreviewZoom(delta: number): void {
   setPreviewZoom(effectiveZoomPercent() + delta);
 }
 
+let pendingWheelDelta = 0;
+let wheelFramePending = false;
+
 function onPreviewWheel(e: WheelEvent): void {
   if (!e.ctrlKey || previewKind !== "typ") return;
   e.preventDefault();
-  nudgePreviewZoom(e.deltaY < 0 ? 10 : -10);
+  pendingWheelDelta += e.deltaY < 0 ? 10 : -10;
+  if (wheelFramePending) return; // one zoom per animation frame
+  wheelFramePending = true;
+  scheduleFrame(() => {
+    wheelFramePending = false;
+    const delta = pendingWheelDelta;
+    pendingWheelDelta = 0;
+    // the preview may have switched kind while the frame was pending
+    if (delta && previewKind === "typ") nudgePreviewZoom(delta);
+  });
+}
+
+/** Run the callback on the next animation frame. */
+function scheduleFrame(cb: () => void): void {
+  // ponytail: hosts without rAF (headless test envs) zoom right away; use a
+  // timer fallback if a real host ever lacks rAF.
+  if (typeof requestAnimationFrame !== "function") {
+    cb();
+    return;
+  }
+  requestAnimationFrame(() => cb());
 }
 
 // --- preview drag-pan ------------------------------------------------------
@@ -373,8 +546,7 @@ function ensureZoomBar(pane: HTMLElement): HTMLElement {
 function refreshZoomUI(): void {
   const label = zoomBarEl?.querySelector<HTMLElement>(".typst-zoom-label");
   if (label) label.textContent = zoomLabel();
-  const docEl = pane().querySelector<HTMLElement>(".typst-doc");
-  if (docEl) applyZoom(docEl);
+  applyZoom();
 }
 
 let zoomObserver: ResizeObserver | null = null;
@@ -397,10 +569,13 @@ export function initPreviewZoom(): void {
   const p = pane();
   previewZoom = loadSettings().previewZoom;
   p.addEventListener("wheel", onPreviewWheel, { capture: true, passive: false });
+  refreshFitWidth();
+  refreshZoomUI(); // apply the persisted zoom to an already rendered preview
   if (typeof ResizeObserver !== "undefined") {
     // the pane observer also covers window resizes and splitter drags;
     // the doc observer covers its own scrollbar toggling
     zoomObserver = new ResizeObserver(() => {
+      refreshFitWidth();
       if (previewZoom === 0) refreshZoomUI();
     });
     zoomObserver.observe(p);
@@ -466,7 +641,8 @@ export function renderPreviewNow(
 }
 
 const updatePreviewMd = debounce(renderPreviewNow, 150);
-const updatePreviewTyp = debounce(renderPreviewNow, 400);
+// the typst compile is the slow half of the round trip: keep the wait short
+const updatePreviewTyp = debounce(renderPreviewNow, 250);
 
 export function updatePreview(
   text: string,
@@ -598,6 +774,11 @@ async function ensureEditVisible(byte: number, gen: number): Promise<void> {
 // --- test seams (production behavior unchanged) ---------------------------
 
 export const applyTypstResultForTest = applyTypstResult;
+
+/** Test seam: the gen of the last applied render (the jump path's key). */
+export function lastRenderGenForTest(): number | null {
+  return lastRender?.gen ?? null;
+}
 
 /** Test seam: runs the real typst render entry point (compile invoke mocked by the test). */
 export async function renderTypstForTest(

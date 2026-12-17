@@ -106,6 +106,8 @@ The Typst preview zooms on its own, independent of the editor zoom:
   the bar never scrolls with the document.
 - The bar holds `-`, the current scale (`Fit` or `NNN%`), `+`, and `Fit`.
 - Ctrl+wheel over the render zooms in and out.
+- Zoom changes animate briefly instead of snapping; the pages are scaled, not
+  re-rendered, so zooming stays smooth on long documents.
 - `Fit` is the default: the pages scale to the width of the preview pane and
   re-fit when the pane is resized. The zoom level is kept across restarts.
 

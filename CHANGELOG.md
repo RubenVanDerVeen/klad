@@ -8,6 +8,21 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+### Changed
+
+- The Typst preview zooms smoothly and without lag: the pages are scaled with
+  a compositor transform instead of a per-page CSS `zoom`, so a zoom tick no
+  longer re-lays out every rendered page. Ctrl+wheel is throttled to one step
+  per animation frame, the zoom level is saved on a debounce instead of on
+  every tick, and zoom changes animate over ~120 ms instead of snapping.
+- Typst previews recompile faster after edits. The Rust compiler now keeps a
+  per-project source session: unchanged files are not re-parsed, edited files
+  are incrementally patched via the typst `Source::replace` API, and the
+  standard library, font book, and package list are built once per process
+  instead of once per compile. The preview side patches only the pages whose
+  SVG output actually changed (byte-identical output skips the DOM entirely),
+  and the edit-to-compile debounce drops from 400 ms to 250 ms.
+
 ### Fixed
 
 - Plot fences with valid-but-non-object JSON (e.g. `[1,2]`) render a plot
