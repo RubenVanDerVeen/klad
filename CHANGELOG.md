@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- Welcome page when no note is open: quick actions (New Note, Open File, Open
+  Folder) and a recent-folders list, shown on a fresh start and after closing
+  the last tab. The last-tab close no longer auto-creates an untitled note.
+
+### Fixed
+
+- The line/column indicator in the status bar is left-aligned again instead
+  of sitting mid-bar.
+
 ## [0.16.0] - 2026-12-16
 
 ### Added

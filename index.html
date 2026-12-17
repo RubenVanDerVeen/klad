@@ -14,6 +14,19 @@
       </aside>
       <div class="pane-handle" id="sidebar-handle"></div>
       <div id="editor"></div>
+      <div id="welcome" hidden>
+        <div class="welcome-card">
+          <h1>Welcome to Klad</h1>
+          <p class="welcome-sub">Create or open a note to get started.</p>
+          <div class="welcome-actions">
+            <button class="btn primary" id="welcome-new" type="button">New Note</button>
+            <button class="btn" id="welcome-open" type="button">Open File</button>
+            <button class="btn" id="welcome-open-folder" type="button">Open Folder</button>
+          </div>
+          <h2 class="welcome-recents-title">Recent folders</h2>
+          <div id="welcome-recents"></div>
+        </div>
+      </div>
       <div class="pane-handle" id="preview-handle"></div>
       <div id="preview" hidden></div>
     </main>

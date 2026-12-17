@@ -13,6 +13,7 @@ Simple cross-platform Notepad replacement (Windows + Linux) with live Markdown p
 - **Typst packages** - manage local packages from **File → Typst packages…**: add by git URL, pull updates, remove; see [Typst packages](#typst-packages)
 - Multi-file projects via `File > Open Folder…` - sidebar file tree; Typst `#import`/`#include` and assets (e.g. `#image`) resolve against the folder, including unsaved edits in other tabs
 - **Recent Folders** - the File menu lists your 10 most recently opened workspace folders; picking one switches the workspace instantly. Folders that no longer exist are pruned from the list with a note in the status bar.
+- Welcome page with quick actions and recent folders when no note is open
 - Resizable sidebar and preview columns (drag the handles between panes, double-click to reset) and `View > Toggle Sidebar` to collapse the tree; widths persist across restarts
 - Live CSV table preview for `.csv` files (delimiter auto-detected, first row as header)
 - Opens anything Notepad opens: `.txt` `.md` `.log` `.ini` `.cfg` `.typ` `.typst` `.csv`

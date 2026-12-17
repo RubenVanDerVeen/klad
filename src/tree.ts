@@ -1,3 +1,5 @@
+import { basename } from "./document";
+
 export interface TreeEntry {
   name: string;
   path: string;
@@ -38,8 +40,6 @@ export function sortEntries(entries: TreeEntry[]): TreeEntry[] {
 export function visibleEntries(entries: TreeEntry[]): TreeEntry[] {
   return entries.filter((e) => !e.name.startsWith("."));
 }
-
-const basename = (p: string): string => p.replace(/[\\/]+$/, "").split(/[\\/]/).pop() ?? p;
 
 export async function renderTreeRoot(root: string): Promise<void> {
   const title = document.getElementById("sidebar-title");

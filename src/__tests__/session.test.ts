@@ -1,7 +1,8 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { DocMeta } from "../document";
 import { openTab, switchTab, newCollection, TabState } from "../tabs";
-import { parseSession, Session, toSession } from "../session";
+import { clearSession, parseSession, Session, toSession } from "../session";
 
 function tab(path: string | null, id: string, dirty = false, unsavedText?: string): TabState {
   const meta: DocMeta = { path, encoding: "UTF-8", eol: "LF", dirty };
@@ -87,5 +88,16 @@ describe("session parsing", () => {
     expect(back).toEqual(s);
     expect(back?.entries[0].path).toBe("/notes.md");
     expect(back?.entries[0].text).toBe("unsaved markdown");
+  });
+});
+
+describe("clearSession", () => {
+  it("removes a stored session", () => {
+    localStorage.setItem("klad-session", JSON.stringify({ entries: [], activeIndex: 0 }));
+    clearSession();
+    expect(localStorage.getItem("klad-session")).toBeNull();
+  });
+  it("is safe when nothing is stored", () => {
+    expect(() => clearSession()).not.toThrow();
   });
 });
