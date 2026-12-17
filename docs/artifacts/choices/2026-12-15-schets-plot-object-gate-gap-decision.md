@@ -1,7 +1,7 @@
 # Schets 0.1.0 plot object-gate gap: pinned as a skipped test, fix lands upstream
 
 - Date: 2026-12-15
-- Status: active
+- Status: resolved (schets v0.1.1 ships the object-only plot-fence JSON gate; klad synced in ee1b198)
 - Source: docs/artifacts/features/schets/2026-12-15-schets-migration-design.md §5.1 (user decision 2026-12-15), 2026-12-15-schets-migration-plan.md Task 4, 2026-12-15-schets-migration-report.md
 
 ## Choice
@@ -15,6 +15,10 @@ schets 0.1.0 renders valid-but-non-object plot-fence JSON (`"x"`, `[1,2]`, `5`) 
 - Dropping the test instead of skipping it: rejected - the skip carries the un-skip instruction and is the only executable pin on the follow-up.
 - Fixing schets inside the klad migration: rejected - scope; the spec keeps any schets-repo change out of klad runs.
 
+## Resolution
+
+Resolved 2026-12-17: schets v0.1.1 (published 2026-12-17) ships the object-only plot-fence JSON gate; klad bumped the dependency, un-skipped the pinned test, and dropped the Known-issues CHANGELOG entry in `ee1b198`.
+
 ## Revisit when
 
-- schets ships an object-only gate for plot-fence JSON: bump `schets` in `package.json`, un-skip the pinned test, and drop the Known-issues CHANGELOG entry.
+- schets ships an object-only gate for plot-fence JSON: bump `schets` in `package.json`, un-skip the pinned test, and drop the Known-issues CHANGELOG entry. (Fired 2026-12-17; see Resolution.)
