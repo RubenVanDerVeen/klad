@@ -52,9 +52,9 @@ describe("renderPlotBlocks (schets mount)", () => {
     expect(host.classList.contains("plot-error")).toBe(true);
   });
 
-  it.skip("schets 0.1.0 gap: non-object plot JSON must render plot-error (un-skip after schets adds the object gate and klad bumps the dep)", async () => {
+  it("non-object plot JSON renders plot-error", async () => {
     const host = plotHost("[1,2]");
     await renderPlotBlocks(document.body);
-    expect(host.classList.contains("plot-error")).toBe(true); // fails on schets 0.1.0 - the pinned gap (spec §5.1)
+    expect(host.classList.contains("plot-error")).toBe(true);
   });
 });

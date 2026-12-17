@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- Plot fences with valid-but-non-object JSON (e.g. `[1,2]`) render a plot
+  error instead of an empty chart; the shared schets package is bumped to
+  0.1.1, which carries the object gate.
+
 ## [0.17.0] - 2026-12-17
 
 ### Added
@@ -56,10 +64,6 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - `marked` 15 → 18.
 - Sanitization now uses schets' DOMPurify allowlist; the dead `target` attribute is no longer allowed.
 - Plot and mermaid error/theme semantics unified with schets (case-insensitive fence keywords, multiline `$$` display math, single-sourced plot colors, 500-entry render cache).
-
-### Known issues
-
-- Plot fences containing valid-but-non-object JSON (e.g. `[1,2]`) render an empty chart instead of a plot error; the object gate belongs in schets and is pinned here as a skipped test until that fix lands.
 
 ## [0.13.0] - 2026-12-14
 
