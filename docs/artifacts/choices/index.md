@@ -8,7 +8,7 @@
 | 2026-09-30 | Workspace tree: open-on-click, lazy re-list, no watcher/CRUD | active | [2026-09-30-workspace-tree-scope-decision.md](2026-09-30-workspace-tree-scope-decision.md) |
 | 2026-10-06 | Panel resize/collapse: pointer-event splitters + localStorage, no library | active | [2026-10-06-panel-resize-collapse-decision.md](2026-10-06-panel-resize-collapse-decision.md) |
 | 2026-11-09 | Typst error bar: in-pane sticky bar, no wrapper column, no overlay | active | [2026-11-09-typst-error-bar-decision.md](2026-11-09-typst-error-bar-decision.md) |
-| 2026-12-12 | Typst preview zoom: CSS `zoom` on `.typst-doc`, fit-width default (0 = fit), persisted | active | [2026-12-12-typst-preview-zoom-css-zoom-decision.md](2026-12-12-typst-preview-zoom-css-zoom-decision.md) |
+| 2026-12-12 | Typst preview zoom: CSS `zoom` on `.typst-doc`, fit-width default (0 = fit), persisted | superseded | [2026-12-12-typst-preview-zoom-css-zoom-decision.md](2026-12-12-typst-preview-zoom-css-zoom-decision.md) |
 | 2026-12-12 | IPC wire field `page_sizes` is snake_case, Rust serde verbatim | active | [2026-12-12-typst-wire-page-sizes-decision.md](2026-12-12-typst-wire-page-sizes-decision.md) |
 | 2026-12-12 | Preview cache keeps the last successful compile behind a generation counter | active | [2026-12-12-typst-preview-cache-generation-decision.md](2026-12-12-typst-preview-cache-generation-decision.md) |
 | 2026-12-12 | Preview pane DOM: `.typst-doc` nesting, TS-built chrome, `typst-preview` class scope | active | [2026-12-12-typst-preview-pane-dom-decision.md](2026-12-12-typst-preview-pane-dom-decision.md) |
@@ -17,7 +17,7 @@
 | 2026-12-12 | Highlight palette: CSS variables, typst.app light, derived dark | superseded | [2026-12-12-highlight-palette-css-vars-decision.md](2026-12-12-highlight-palette-css-vars-decision.md) |
 | 2026-12-12 | Jump offsets are UTF-8 bytes across the IPC boundary | active | [2026-12-12-utf8-offsets-ipc-decision.md](2026-12-12-utf8-offsets-ipc-decision.md) |
 | 2026-12-12 | Jump into an imported file opens or switches to that tab | active | [2026-12-12-typst-import-jump-tab-decision.md](2026-12-12-typst-import-jump-tab-decision.md) |
-| 2026-12-14 | Typst zoom bar: sticky top strip in #preview, no wrapper column, no Rust gesture work | active | [2026-12-14-preview-zoom-bar-top-strip-decision.md](2026-12-14-preview-zoom-bar-top-strip-decision.md) |
+| 2026-12-14 | Typst zoom bar: sticky top strip in #preview, no wrapper column, no Rust gesture work | superseded | [2026-12-14-preview-zoom-bar-top-strip-decision.md](2026-12-14-preview-zoom-bar-top-strip-decision.md) |
 | 2026-12-14 | Release profile: fat LTO, one codegen unit, opt-level s, panic abort; no per-crate overrides | active | [2026-12-14-release-profile-slimming-decision.md](2026-12-14-release-profile-slimming-decision.md) |
 | 2026-12-14 | Typst stack is a default-on cargo feature; klad-lite builds without the preview | active | [2026-12-14-typst-cargo-feature-gate-decision.md](2026-12-14-typst-cargo-feature-gate-decision.md) |
 | 2026-12-14 | Recent Folders: separate MRU storage key, live submenu rebuild, lazy prune-on-click | active | [2026-12-14-recent-folders-mru-decision.md](2026-12-14-recent-folders-mru-decision.md) |
@@ -44,3 +44,4 @@
 | 2026-12-16 | Entering the welcome state clears the `klad-session` key (`clearSession`), so relaunch lands on the welcome page; no persisted empty session | active | [2026-12-16-welcome-session-clear-decision.md](2026-12-16-welcome-session-clear-decision.md) |
 | 2026-12-16 | Welcome chrome reset: title "Klad", statusbar reset from `newDoc()` values (blank labels append a stray `<option>`), preview pane hidden and its menu item unchecked | active | [2026-12-16-welcome-chrome-reset-decision.md](2026-12-16-welcome-chrome-reset-decision.md) |
 | 2026-12-16 | One shared `basename()` helper in `src/document.ts` (tree.ts's exact prior expression); `src/tree.ts`'s private copy removed, `src/welcome.ts` imports it | active | [2026-12-16-shared-basename-helper-decision.md](2026-12-16-shared-basename-helper-decision.md) |
+| 2026-12-17 | Typst preview: `.typst-doc` is the scroll container, zoom bar + error bar are static rows above it, `zoom` moves to `.typst-page`; supersedes the 2026-12-14 sticky-strip and 2026-12-12 zoom-on-doc choices | active | [2026-12-17-typst-preview-doc-scroll-container-decision.md](2026-12-17-typst-preview-doc-scroll-container-decision.md) |

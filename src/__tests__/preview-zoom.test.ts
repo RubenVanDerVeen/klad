@@ -9,6 +9,7 @@ import { invoke } from "@tauri-apps/api/core";
 import {
   clampZoomPercent,
   computeFitScale,
+  initPreviewInteractions,
   initPreviewZoom,
   renderPreviewNow,
   setPreviewKind,
@@ -21,6 +22,23 @@ const result = {
   gen: 3,
   page_sizes: [{ width: 595.28, height: 841.89 }],
 };
+
+/** jsdom has no PointerEvent: fake the pointer fields on a MouseEvent. */
+function pointerEvent(
+  type: string,
+  init: { pointerId: number; clientX: number; clientY: number },
+): Event {
+  const ev = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    clientX: init.clientX,
+    clientY: init.clientY,
+    button: 0,
+  });
+  Object.defineProperty(ev, "pointerId", { value: init.pointerId });
+  Object.defineProperty(ev, "pointerType", { value: "mouse" });
+  return ev;
+}
 
 describe("computeFitScale", () => {
   it("fits the widest page into the pane minus 32px padding", () => {
@@ -139,5 +157,24 @@ describe("typst preview structure", () => {
     preview.dispatchEvent(ev);
     expect(ev.defaultPrevented).toBe(true);
     expect(label.textContent).toBe("120%");
+  });
+
+  it("drag-pans the .typst-doc, not the pane", async () => {
+    vi.mocked(invoke).mockResolvedValue(result);
+    renderPreviewNow("#typst");
+    await vi.waitFor(() => {
+      expect(document.querySelector("#preview .typst-doc")).not.toBeNull();
+    });
+    initPreviewInteractions({ onJumpToCode: () => {} });
+    const preview = document.querySelector<HTMLElement>("#preview")!;
+    const doc = preview.querySelector<HTMLElement>(".typst-doc")!;
+    preview.setPointerCapture = () => {}; // jsdom has no pointer capture
+    doc.dispatchEvent(pointerEvent("pointerdown", { pointerId: 1, clientX: 100, clientY: 100 }));
+    doc.dispatchEvent(pointerEvent("pointermove", { pointerId: 1, clientX: 80, clientY: 60 }));
+    expect(doc.scrollLeft).toBe(20);
+    expect(doc.scrollTop).toBe(40);
+    expect(preview.scrollLeft).toBe(0);
+    expect(preview.scrollTop).toBe(0);
+    doc.dispatchEvent(pointerEvent("pointerup", { pointerId: 1, clientX: 80, clientY: 60 }));
   });
 });

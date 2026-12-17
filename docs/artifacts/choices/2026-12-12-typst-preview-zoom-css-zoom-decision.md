@@ -1,7 +1,7 @@
 # Typst preview zoom: CSS `zoom` on `.typst-doc`, fit-width default
 
 - Date: 2026-12-12
-- Status: active
+- Status: superseded (zoom target moved from `.typst-doc` to each `.typst-page`: the doc became the scroll container and must stay unzoomed, per `2026-12-17-typst-preview-doc-scroll-container-decision.md`; fit-width default, 0 = fit, 10..500 clamp, persistence, ResizeObserver refit all unchanged)
 - Source: docs/artifacts/features/typst-webui-parity/2026-12-12-typst-webui-parity-design.md (Approaches considered, Zoom mechanism), 2026-12-12-typst-webui-parity-report.md
 
 ## Choice

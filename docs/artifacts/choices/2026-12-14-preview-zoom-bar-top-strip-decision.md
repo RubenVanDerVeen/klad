@@ -1,7 +1,7 @@
 # Typst zoom bar: sticky top strip in #preview, no wrapper column, no Rust gesture work
 
 - Date: 2026-12-14
-- Status: active
+- Status: superseded (sticky strip cannot pin horizontally; `.typst-doc` became the scroll container and the bars are static rows above it, per `2026-12-17-typst-preview-doc-scroll-container-decision.md`)
 - Source: docs/artifacts/features/preview-zoom-bar/2026-12-14-preview-zoom-bar-design.md (Approaches considered), 2026-12-14-preview-zoom-bar-report.md
 
 ## Choice

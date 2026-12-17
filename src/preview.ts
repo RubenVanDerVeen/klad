@@ -30,6 +30,15 @@ function pane(): HTMLElement {
   return document.getElementById("preview")!;
 }
 
+/**
+ * Scroll container of the preview pane: the typst doc when present (it owns the
+ * scrolling in typst mode), the pane itself for markdown/CSV.
+ */
+function scrollEl(): HTMLElement {
+  const p = pane();
+  return p.querySelector<HTMLElement>(".typst-doc") ?? p;
+}
+
 // --- preview-kind state ---------------------------------------------------
 
 export type PreviewKind = "md" | "typ" | "csv";
@@ -165,12 +174,14 @@ function hideErrorBar(): void {
  * clamps a restored value to the new content's height on its own.
  */
 function withScrollPreserved(fn: () => void): void {
-  const p = pane();
-  const top = p.scrollTop;
-  const left = p.scrollLeft;
+  const el = scrollEl();
+  const top = el.scrollTop;
+  const left = el.scrollLeft;
   fn();
-  p.scrollTop = top;
-  p.scrollLeft = left;
+  // the innerHTML wipe recreates the doc, so restore into the current one
+  const after = scrollEl();
+  after.scrollTop = top;
+  after.scrollLeft = left;
 }
 
 function applyTypstResult(result: TypstResult): void {
@@ -189,6 +200,7 @@ function applyTypstResult(result: TypstResult): void {
     ensureZoomBar(p);
     refreshZoomUI();
   });
+  observeTypstDoc();
 }
 
 // --- typst preview zoom ----------------------------------------------------
@@ -216,11 +228,18 @@ export function computeFitScale(paneWidth: number, pageSizes: { width: number }[
 
 function effectiveZoomPercent(): number {
   if (previewZoom !== 0) return previewZoom;
-  return computeFitScale(pane().clientWidth, lastRender?.pageSizes ?? []);
+  // the doc's clientWidth excludes its own scrollbar: the exact fit width
+  const doc = pane().querySelector<HTMLElement>(".typst-doc");
+  const width = doc ? doc.clientWidth : pane().clientWidth;
+  return computeFitScale(width, lastRender?.pageSizes ?? []);
 }
 
+/** Zoom the pages, not the doc: the doc stays the unzoomed scroll container. */
 function applyZoom(docEl: HTMLElement): void {
-  docEl.style.setProperty("zoom", String(effectiveZoomPercent() / 100));
+  const z = String(effectiveZoomPercent() / 100);
+  docEl.querySelectorAll<HTMLElement>(".typst-page").forEach((page) => {
+    page.style.setProperty("zoom", z);
+  });
 }
 
 function persistPreviewZoom(z: number): void {
@@ -271,8 +290,9 @@ function onPreviewPointerDown(e: PointerEvent): void {
   const target = e.target as HTMLElement | null;
   if (target?.closest(".typst-zoom")) return; // zoom bar buttons stay clickable
   suppressNextClick = false;
-  const el = pane();
-  el.classList.remove("panning"); // clear a stale class from an aborted drag
+  const p = pane();
+  p.classList.remove("panning"); // clear a stale class from an aborted drag
+  const el = scrollEl();
   panState = {
     pointerId: e.pointerId,
     startX: e.clientX,
@@ -295,7 +315,7 @@ function onPreviewPointerMove(e: PointerEvent): void {
     pane().classList.add("panning");
   }
   if (!panState.moved) return;
-  const el = pane();
+  const el = scrollEl();
   el.scrollLeft = panState.scrollLeft - dx;
   el.scrollTop = panState.scrollTop - dy;
 }
@@ -357,17 +377,34 @@ function refreshZoomUI(): void {
   if (docEl) applyZoom(docEl);
 }
 
+let zoomObserver: ResizeObserver | null = null;
+let observedDoc: HTMLElement | null = null;
+
+/**
+ * Track the current .typst-doc so the fit width refreshes when its scrollbar
+ * appears or disappears.
+ */
+function observeTypstDoc(): void {
+  if (!zoomObserver) return;
+  const doc = pane().querySelector<HTMLElement>(".typst-doc");
+  if (doc === observedDoc) return;
+  if (observedDoc) zoomObserver.unobserve(observedDoc);
+  observedDoc = doc;
+  if (doc) zoomObserver.observe(doc);
+}
+
 export function initPreviewZoom(): void {
   const p = pane();
   previewZoom = loadSettings().previewZoom;
   p.addEventListener("wheel", onPreviewWheel, { capture: true, passive: false });
   if (typeof ResizeObserver !== "undefined") {
     // the pane observer also covers window resizes and splitter drags;
-    // observe() roots the observer, no module-level handle needed
-    const observer = new ResizeObserver(() => {
+    // the doc observer covers its own scrollbar toggling
+    zoomObserver = new ResizeObserver(() => {
       if (previewZoom === 0) refreshZoomUI();
     });
-    observer.observe(p);
+    zoomObserver.observe(p);
+    observeTypstDoc();
   }
 }
 
@@ -546,9 +583,10 @@ async function ensureEditVisible(byte: number, gen: number): Promise<void> {
   const pt = pts[0]!;
   const marker = placeJumpMarker(pt.page - 1, pt.x, pt.y);
   if (!marker) return;
-  const paneRect = p.getBoundingClientRect();
+  // the scroll container's rect: the bars occupy the pane's top strip
+  const scrollRect = scrollEl().getBoundingClientRect();
   const mRect = marker.getBoundingClientRect();
-  const visible = mRect.top >= paneRect.top && mRect.bottom <= paneRect.bottom;
+  const visible = mRect.top >= scrollRect.top && mRect.bottom <= scrollRect.bottom;
   if (!visible) {
     marker.scrollIntoView?.({ block: "nearest" });
     setTimeout(() => marker.remove(), 600);

@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   0.1.1, which carries the object gate.
 - The File menu lists Recent Folders directly under Close Folder, above the
   Typst packages entry, matching the folder workflow order.
+- The Typst preview zoom bar stays pinned to the top of the preview pane when
+  zoomed past fit width: `.typst-doc` is now the scroll container and the
+  zoom/error bars are static rows above it, instead of sticky strips that
+  travelled horizontally with the paper.
 
 ## [0.17.0] - 2026-12-17
 

@@ -386,7 +386,6 @@ dialog h3 {
   display: flex;
   align-items: baseline;
   gap: 6px;
-  margin: 0 -16px; /* full-bleed across #preview's 0 16px padding */
   padding: 4px 8px;
   background: var(--err-bg);
   border-bottom: 1px solid var(--err-border);
@@ -395,6 +394,10 @@ dialog h3 {
   font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
+}
+/* full-bleed across #preview's 0 16px padding (the typst pane has no padding) */
+#preview:not(.typst-preview) > #preview-error {
+  margin: 0 -16px;
 }
 #preview-error .preview-error-msg {
   min-width: 0;
@@ -540,13 +543,19 @@ body.pane-resizing { cursor: col-resize; user-select: none; }
 #preview.typst-preview:not([hidden]) {
   display: flex;
   flex-direction: column;
+  overflow: hidden; /* the doc scrolls, the pane only stacks the rows */
+  padding: 0; /* the doc owns the padding now */
 }
+/* The doc is the scroll container: sticky rows inside it would travel with the
+   paper, so the zoom bar lives above it as a static row. */
 .typst-doc {
-  flex: 1 0 auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 16px 0;
+  padding: 16px;
 }
 .typst-page {
   position: relative; /* anchors the jump marker */
@@ -558,13 +567,8 @@ body.pane-resizing { cursor: col-resize; user-select: none; }
 [data-theme="dark"] .typst-page {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
 }
-/* Typst zoom bar: sticky full-bleed strip atop the preview pane */
+/* Typst zoom bar: static strip above the scrolling doc, stays pinned */
 .typst-zoom {
-  position: sticky;
-  top: 0;
-  left: 0;
-  z-index: 4;
-  margin: 0 -16px;
   display: flex;
   gap: 2px;
   padding: 4px 8px 4px 16px;
