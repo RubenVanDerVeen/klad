@@ -16,7 +16,7 @@
 
 ## Carried constraint
 
-The error bar's sticky first-child behavior and `isConnected` invalidation (choice 2026-11-09) are untouched; scroll restore relies on the browser clamping out-of-range values when the new document is shorter.
+The error bar's sticky first-child behavior and `isConnected` invalidation (choice 2026-11-09) are untouched; scroll restore relies on the browser clamping out-of-range values when the new document is shorter. (2026-12-17: the sticky clause no longer holds in typst mode, where the error bar is a static row above `.typst-doc` as the scroll container; `isConnected` invalidation and scroll-restore clamping are unchanged, see `2026-12-17-typst-preview-doc-scroll-container-decision.md`.)
 
 ## Revisit when
 

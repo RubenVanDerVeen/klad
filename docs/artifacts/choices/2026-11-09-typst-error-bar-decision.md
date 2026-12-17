@@ -1,7 +1,7 @@
 # Typst error bar: in-pane sticky bar, no wrapper column, no overlay
 
 - Date: 2026-11-09
-- Status: active
+- Status: active (positioning clause superseded in typst mode: the bar is a static row above the scroll container per `2026-12-17-typst-preview-doc-scroll-container-decision.md`; first-child placement, `isConnected` invalidation, no-wrapper-column, no-overlay and no-`index.html` clauses all unchanged, and md/CSV keeps the sticky full-bleed strip)
 - Source: docs/artifacts/features/typst-error-bar/2026-11-09-typst-error-bar-design.md (Approaches considered), 2026-11-09-typst-error-bar-report.md
 
 ## Choice
