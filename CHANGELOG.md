@@ -13,6 +13,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - Plot fences with valid-but-non-object JSON (e.g. `[1,2]`) render a plot
   error instead of an empty chart; the shared schets package is bumped to
   0.1.1, which carries the object gate.
+- The File menu lists Recent Folders directly under Close Folder, above the
+  Typst packages entry, matching the folder workflow order.
 
 ## [0.17.0] - 2026-12-17
 
