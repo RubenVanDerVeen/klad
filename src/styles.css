@@ -901,6 +901,40 @@ dialog input::placeholder {
   max-width: 34em;
 }
 
+/* ---- AI edit approval dialog ---- */
+#aiEditDialog {
+  max-width: 60em;
+}
+#aiEditDialog .ai-edit-path {
+  font-family: ui-monospace, monospace;
+  font-size: 0.9em;
+  opacity: 0.8;
+  margin-bottom: 8px;
+  word-break: break-all;
+}
+#aiEditDiff pre {
+  margin: 0 0 8px;
+  padding: 6px 8px;
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  overflow: auto;
+  max-height: 40vh;
+  font-family: ui-monospace, monospace;
+  font-size: 0.85em;
+  line-height: 1.35;
+  white-space: pre;
+}
+#aiEditDiff .diff-add {
+  background: rgba(70, 160, 90, 0.18);
+}
+#aiEditDiff .diff-del {
+  background: rgba(200, 70, 60, 0.18);
+}
+#aiEditDiff .diff-ctx {
+  opacity: 0.75;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .btn {
     transition: none;
