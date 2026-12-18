@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampZoom, DEFAULT_SETTINGS, parseSettings } from "../settings";
+import { clampZoom, DEFAULT_SETTINGS, parseAiSettings, parseSettings } from "../settings";
 
 describe("settings", () => {
   it("null/corrupt/partial input falls back to defaults", () => {
@@ -70,5 +70,49 @@ describe("previewZoom setting", () => {
 
   it("rejects non-numeric values", () => {
     expect(parseSettings('{"previewZoom":"130"}').previewZoom).toBe(0);
+  });
+});
+
+describe("ai settings", () => {
+  it("defaults when ai is absent (legacy settings)", () => {
+    const s = parseSettings(JSON.stringify({ wrap: true, zoom: 1, theme: "x" }));
+    expect(s.ai.provider).toBe("openai");
+    expect(s.ai.openai.baseUrl).toBe("https://api.openai.com/v1");
+    expect(s.ai.openai.apiKey).toBe("");
+    expect(s.ai.openai.model).toBe("");
+    expect(s.ai.anthropic.baseUrl).toBe("https://api.anthropic.com");
+  });
+
+  it("keeps a valid anthropic config and trims fields", () => {
+    const s = parseSettings(JSON.stringify({
+      ai: { provider: "anthropic", anthropic: { baseUrl: " http://localhost:1234/v1 ", apiKey: " k ", model: " claude-x " } },
+    }));
+    expect(s.ai.provider).toBe("anthropic");
+    expect(s.ai.anthropic.baseUrl).toBe("http://localhost:1234/v1");
+    expect(s.ai.anthropic.apiKey).toBe("k");
+    expect(s.ai.openai.baseUrl).toBe("https://api.openai.com/v1"); // untouched default
+  });
+
+  it("falls back to openai for an unknown provider value", () => {
+    const s = parseSettings(JSON.stringify({ ai: { provider: "gpt4all" } }));
+    expect(s.ai.provider).toBe("openai");
+  });
+
+  it("clamps overlong strings", () => {
+    const s = parseSettings(JSON.stringify({
+      ai: { provider: "openai", openai: { baseUrl: "x".repeat(300), apiKey: "k".repeat(500), model: "m".repeat(200) } },
+    }));
+    expect(s.ai.openai.baseUrl.length).toBe(200);
+    expect(s.ai.openai.apiKey.length).toBe(400);
+    expect(s.ai.openai.model.length).toBe(100);
+  });
+
+  it("non-object ai falls back to defaults", () => {
+    const s = parseSettings(JSON.stringify({ ai: "yes" }));
+    expect(s.ai.provider).toBe("openai");
+  });
+
+  it("parseAiSettings(undefined) matches the default ai settings", () => {
+    expect(parseAiSettings(undefined)).toEqual(DEFAULT_SETTINGS.ai);
   });
 });
