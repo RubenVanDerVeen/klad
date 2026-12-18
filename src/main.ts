@@ -4,6 +4,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { gotoLine, openSearchPanel } from "@codemirror/search";
 import { EditorView } from "@codemirror/view";
 import { askSave, showError } from "./dialogs";
+import { openAiSettingsDialog } from "./ai/settingsDialog";
 import { DocMeta, fileName, newDoc, windowTitle } from "./document";
 import { createEditor, DocKind, flashLine, getText, setLanguage, setText, setWrap } from "./editor";
 import {
@@ -592,6 +593,7 @@ try {
       zoomReset: () => setZoom(100),
       jumpToPreview: () => jumpToPreviewFromCursor(),
       chooseFont: () => openFontDialog(),
+      chooseAiSettings: () => openAiSettingsDialog(settings),
       togglePreview: (on) => {
         const t = activeTab();
         if (!t) {

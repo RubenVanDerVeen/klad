@@ -70,6 +70,36 @@
       </div>
     </dialog>
 
+    <dialog id="aiDialog">
+      <h3>AI settings</h3>
+      <label>Provider
+        <select id="aiProviderSel">
+          <option value="openai">OpenAI-compatible (OpenRouter, Ollama, LM Studio, ...)</option>
+          <option value="anthropic">Anthropic</option>
+        </select>
+      </label>
+      <div id="aiOpenaiFields">
+        <label>Base URL <input type="text" id="aiOpenaiBaseUrl" /></label>
+        <label>Model <input type="text" id="aiOpenaiModel" /></label>
+        <label>API key <input type="password" id="aiOpenaiKey" /></label>
+      </div>
+      <div id="aiAnthropicFields" hidden>
+        <label>Base URL <input type="text" id="aiAnthropicBaseUrl" /></label>
+        <label>Model <input type="text" id="aiAnthropicModel" /></label>
+        <label>API key <input type="password" id="aiAnthropicKey" /></label>
+      </div>
+      <p class="ai-dialog-hint">
+        Note: api.openai.com blocks direct calls from desktop apps. For the OpenAI-compatible
+        protocol use an endpoint that allows browser requests (OpenRouter, Ollama with
+        OLLAMA_ORIGINS set, LM Studio with CORS enabled). Anthropic works directly.
+      </p>
+      <div class="dlg-buttons">
+        <button class="btn" id="aiDialogCancel">Cancel</button>
+        <span class="dlg-spacer"></span>
+        <button class="btn primary" id="aiDialogSave">Save</button>
+      </div>
+    </dialog>
+
     <dialog id="themeDialog">
       <h3>Themes</h3>
       <ul id="themeList" class="theme-list"></ul>

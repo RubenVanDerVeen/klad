@@ -22,6 +22,7 @@ export interface MenuActions {
   zoomReset(): void;
   jumpToPreview(): void;
   chooseFont(): void;
+  chooseAiSettings(): void;
   togglePreview(on: boolean): void;
   toggleSidebar(on: boolean): void;
   chooseTheme(): void;
@@ -133,6 +134,7 @@ export async function setupMenu(
     text: "Format",
     items: [
       await MenuItem.new({ id: "font", text: "Font…", action: actions.chooseFont }),
+      await MenuItem.new({ id: "aiSettings", text: "AI Settings…", action: actions.chooseAiSettings }),
     ],
   });
 
