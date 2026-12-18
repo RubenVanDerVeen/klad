@@ -25,6 +25,7 @@ export interface MenuActions {
   chooseAiSettings(): void;
   togglePreview(on: boolean): void;
   toggleSidebar(on: boolean): void;
+  toggleAssistant(on: boolean): void;
   chooseTheme(): void;
   closeTab(): void;
   nextTab(): void;
@@ -38,6 +39,7 @@ export interface MenuHandles {
   wrapItem: CheckMenuItem;
   previewItem: CheckMenuItem;
   sidebarItem: CheckMenuItem;
+  assistantItem: CheckMenuItem;
   recentsMenu: Submenu;
 }
 
@@ -107,6 +109,15 @@ export async function setupMenu(
     action: async () => actions.toggleSidebar(await sidebarItem.isChecked()),
   });
 
+  const assistantItem = await CheckMenuItem.new({
+    id: "aiAssistant",
+    text: "AI Assistant",
+    accelerator: "CmdOrCtrl+Shift+A",
+    checked: false,
+    // ponytail: relies on Tauri flipping CheckMenuItem state before invoking the action
+    action: async () => actions.toggleAssistant(await assistantItem.isChecked()),
+  });
+
   const themeItem = await MenuItem.new({
     id: "theme",
     text: "Theme…",
@@ -127,6 +138,7 @@ export async function setupMenu(
       themeItem,
       sidebarItem,
       previewItem,
+      assistantItem,
     ],
   });
 
@@ -148,7 +160,7 @@ export async function setupMenu(
 
   const menu = await Menu.new({ items: [fileMenu, editMenu, viewMenu, tabsMenu, formatMenu] });
   await menu.setAsAppMenu();
-  return { wrapItem, previewItem, sidebarItem, recentsMenu };
+  return { wrapItem, previewItem, sidebarItem, assistantItem, recentsMenu };
 }
 
 /**

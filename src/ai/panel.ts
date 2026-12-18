@@ -1,0 +1,140 @@
+import { runAgentTurn, type AgentEvents } from "./agent";
+import { createChatUi, type ChatUi } from "./chat";
+import { anthropicClient } from "./providers/anthropic";
+import { openaiClient } from "./providers/openai";
+import { buildSystemPrompt } from "./prompts";
+import { detectTypst, toolDefs } from "./tools";
+import type { AiProviderSettings, Settings } from "../settings";
+import type { ConvoMessage, LlmClient, ToolRuntime } from "./types";
+import { renderMarkdown } from "../markdown";
+
+function defaultMakeClient(provider: "openai" | "anthropic", cfg: AiProviderSettings): LlmClient {
+  return provider === "anthropic" ? anthropicClient(cfg) : openaiClient(cfg);
+}
+
+export interface PanelDeps {
+  settings: Settings;
+  runtime: ToolRuntime;
+  workspaceRoot(): string | null;
+  openPaths(): string[];
+  /** Injected by tests; defaults to the real provider clients. */
+  makeClient?(provider: "openai" | "anthropic", cfg: AiProviderSettings): LlmClient;
+  onOpenSettings(): void;
+  /** Panel Close button delegates here so main.ts can sync the View-menu checkmark. */
+  onClosePanel(): void;
+}
+
+export function initAssistantPanel(deps: PanelDeps): { setVisible(on: boolean): void } {
+  const pane = document.getElementById("assistant") as HTMLElement;
+  const msgs = document.getElementById("assistant-msgs") as HTMLElement;
+  const input = document.getElementById("assistant-input") as HTMLTextAreaElement;
+  const send = document.getElementById("assistantSend") as HTMLButtonElement;
+  const stop = document.getElementById("assistantStop") as HTMLButtonElement;
+  const newChat = document.getElementById("assistantNewChat") as HTMLButtonElement;
+  const settingsBtn = document.getElementById("assistantSettings") as HTMLButtonElement;
+  const closeBtn = document.getElementById("assistantClose") as HTMLButtonElement;
+
+  const chat: ChatUi = createChatUi(msgs, (t) => renderMarkdown(t));
+  let convo: ConvoMessage[] = [];
+  let running = false;
+  let currentAbort: AbortController | null = null;
+
+  const setBusy = (busy: boolean) => {
+    running = busy;
+    send.hidden = busy;
+    stop.hidden = !busy;
+  };
+
+  const events: AgentEvents = {
+    onText: (delta) => {
+      onTextAccumulate(delta);
+    },
+    onToolCall: (name, _args) => {
+      chat.addNotice(`→ ${name}`);
+    },
+    onToolResult: (name, result) => {
+      chat.addToolRow(name, result.content, result.isError);
+    },
+    onAssistantDone: () => {
+      if (assistantBubble) chat.endAssistant(assistantBubble, assistantText);
+    },
+    onError: (message) => {
+      chat.addError(message);
+    },
+    onStopped: () => {
+      chat.addNotice("stopped");
+    },
+  };
+
+  let assistantBubble: HTMLElement | null = null;
+  let assistantText = "";
+  const onTextAccumulate = (delta: string) => {
+    if (!assistantBubble) assistantBubble = chat.beginAssistant();
+    assistantText += delta;
+    chat.appendAssistantText(assistantBubble, assistantText);
+  };
+
+  async function send_(): Promise<void> {
+    const text = input.value.trim();
+    if (!text || running) return;
+    const ai = deps.settings.ai;
+    const cfg = ai.provider === "anthropic" ? ai.anthropic : ai.openai;
+    if (!cfg.apiKey || !cfg.model) {
+      chat.appendUser(text);
+      chat.addError("Configure AI settings first (Settings button in this panel).");
+      input.value = "";
+      return;
+    }
+    input.value = "";
+    setBusy(true);
+    assistantBubble = null;
+    assistantText = "";
+    chat.appendUser(text);
+    try {
+      const typstActive = await detectTypst(deps.openPaths(), deps.workspaceRoot(), deps.runtime.listDir);
+      const controller = new AbortController();
+      currentAbort = controller;
+      convo = await runAgentTurn(
+        convo,
+        text,
+        {
+          client: (deps.makeClient ?? defaultMakeClient)(ai.provider, cfg),
+          runtime: deps.runtime,
+          ctx: { root: deps.workspaceRoot(), openPaths: deps.openPaths() },
+          typstActive,
+          system: buildSystemPrompt(typstActive),
+          tools: toolDefs(typstActive),
+        },
+        events,
+        controller.signal,
+      );
+    } finally {
+      setBusy(false);
+      currentAbort = null;
+    }
+  }
+
+  send.onclick = () => {
+    void send_();
+  };
+  stop.onclick = () => currentAbort?.abort();
+  newChat.onclick = () => {
+    convo = [];
+    chat.clear();
+  };
+  settingsBtn.onclick = () => deps.onOpenSettings();
+  closeBtn.onclick = () => deps.onClosePanel();
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      void send_();
+    }
+  });
+
+  function setVisible(on: boolean): void {
+    pane.hidden = !on;
+    if (on) input.focus();
+  }
+
+  return { setVisible };
+}

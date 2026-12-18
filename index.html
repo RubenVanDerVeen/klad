@@ -27,6 +27,23 @@
           <div id="welcome-recents"></div>
         </div>
       </div>
+      <div class="pane-handle" id="assistant-handle"></div>
+      <section id="assistant" hidden>
+        <div id="assistant-header">
+          <span id="assistant-title">AI assistant</span>
+          <button class="btn small" id="assistantNewChat" title="New chat">New</button>
+          <button class="btn small" id="assistantSettings" title="AI settings">Settings</button>
+          <button class="btn small" id="assistantClose" title="Close panel">Close</button>
+        </div>
+        <div id="assistant-msgs"></div>
+        <div id="assistant-input-row">
+          <textarea id="assistant-input" rows="3" placeholder="Ask, or describe an edit…"></textarea>
+          <div id="assistant-actions">
+            <button class="btn small primary" id="assistantSend">Send</button>
+            <button class="btn small" id="assistantStop" hidden>Stop</button>
+          </div>
+        </div>
+      </section>
       <div class="pane-handle" id="preview-handle"></div>
       <div id="preview" hidden></div>
     </main>

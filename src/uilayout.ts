@@ -1,16 +1,24 @@
-// Panel layout state + splitter drag logic (sidebar / editor / preview columns).
+// Panel layout state + splitter drag logic (sidebar / editor / preview / assistant columns).
 
 export interface UiLayout {
   sidebarWidth: number;
   previewWidth: number;
+  assistantWidth: number;
   sidebarHidden: boolean;
 }
 
-export const DEFAULT_UI_LAYOUT: UiLayout = { sidebarWidth: 220, previewWidth: 380, sidebarHidden: false };
+export const DEFAULT_UI_LAYOUT: UiLayout = {
+  sidebarWidth: 220,
+  previewWidth: 380,
+  assistantWidth: 320,
+  sidebarHidden: false,
+};
 export const SIDEBAR_MIN = 140;
 export const SIDEBAR_MAX = 480;
 export const PREVIEW_MIN = 200;
 export const PREVIEW_MAX = 3200;
+export const ASSISTANT_MIN = 220;
+export const ASSISTANT_MAX = 600;
 export const EDITOR_MIN = 240;
 
 const KEY = "klad-ui";
@@ -31,6 +39,17 @@ export function previewBounds(
   return { min: PREVIEW_MIN, max: Math.max(PREVIEW_MIN, avail) };
 }
 
+export function assistantBounds(
+  contentWidth: number,
+  sidebarWidth: number,
+  sidebarHidden: boolean,
+  previewWidth: number,
+  previewHidden: boolean,
+): { min: number; max: number } {
+  const avail = contentWidth - (sidebarHidden ? 0 : sidebarWidth) - (previewHidden ? 0 : previewWidth) - EDITOR_MIN;
+  return { min: ASSISTANT_MIN, max: Math.max(ASSISTANT_MIN, avail) };
+}
+
 // ponytail: shape-checked object parse, not a schema lib - same discipline as parseSettings
 export function parseUiLayout(raw: unknown): UiLayout {
   if (typeof raw !== "object" || raw === null) return { ...DEFAULT_UI_LAYOUT };
@@ -44,6 +63,10 @@ export function parseUiLayout(raw: unknown): UiLayout {
       typeof o.previewWidth === "number"
         ? clampPaneWidth(o.previewWidth, PREVIEW_MIN, PREVIEW_MAX)
         : DEFAULT_UI_LAYOUT.previewWidth,
+    assistantWidth:
+      typeof o.assistantWidth === "number"
+        ? clampPaneWidth(o.assistantWidth, ASSISTANT_MIN, ASSISTANT_MAX)
+        : DEFAULT_UI_LAYOUT.assistantWidth,
     sidebarHidden: Boolean(o.sidebarHidden),
   };
 }
@@ -79,6 +102,7 @@ export function applyUiLayout(s: UiLayout): void {
   if (content) {
     content.style.setProperty("--sidebar-w", `${s.sidebarWidth}px`);
     content.style.setProperty("--preview-w", `${s.previewWidth}px`);
+    content.style.setProperty("--assistant-w", `${s.assistantWidth}px`);
   }
   if (sidebar) {
     if (s.sidebarHidden) sidebar.setAttribute("hidden", "");
@@ -90,12 +114,14 @@ export function initPanelSplitters(): void {
   const content = document.getElementById("content");
   const sidebarHandle = document.getElementById("sidebar-handle");
   const previewHandle = document.getElementById("preview-handle");
+  const assistantHandle = document.getElementById("assistant-handle");
   if (!content || !sidebarHandle || !previewHandle) return;
 
-  const reset = (which: "sidebar" | "preview") => {
+  const reset = (which: "sidebar" | "preview" | "assistant") => {
     const s = getUiLayout();
     if (which === "sidebar") s.sidebarWidth = DEFAULT_UI_LAYOUT.sidebarWidth;
-    else s.previewWidth = DEFAULT_UI_LAYOUT.previewWidth;
+    else if (which === "preview") s.previewWidth = DEFAULT_UI_LAYOUT.previewWidth;
+    else s.assistantWidth = DEFAULT_UI_LAYOUT.assistantWidth;
     applyUiLayout(s);
     saveUiLayout(s);
   };
@@ -147,4 +173,27 @@ export function initPanelSplitters(): void {
     },
     () => reset("preview"),
   );
+
+  // The assistant pane is optional markup: only wire its handle when present.
+  if (assistantHandle) {
+    wire(
+      assistantHandle,
+      (e) => {
+        const rect = content.getBoundingClientRect();
+        const s = getUiLayout();
+        // visibility is owned by preview.ts / the assistant panel; width by uilayout -
+        // read the preview pane's hidden attribute to know its effective width
+        const previewEl = document.getElementById("preview");
+        const previewHidden = previewEl === null || previewEl.hasAttribute("hidden");
+        const b = assistantBounds(rect.width, s.sidebarWidth, s.sidebarHidden, s.previewWidth, previewHidden);
+        s.assistantWidth = clampPaneWidth(
+          rect.right - e.clientX - (previewHidden ? 0 : s.previewWidth),
+          b.min,
+          b.max,
+        );
+        applyUiLayout(s);
+      },
+      () => reset("assistant"),
+    );
+  }
 }

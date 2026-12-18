@@ -4,6 +4,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { gotoLine, openSearchPanel } from "@codemirror/search";
 import { EditorView } from "@codemirror/view";
 import { askSave, showError } from "./dialogs";
+import { initAssistantPanel } from "./ai/panel";
 import { openAiSettingsDialog } from "./ai/settingsDialog";
 import { DocMeta, fileName, newDoc, windowTitle } from "./document";
 import { createEditor, DocKind, flashLine, getText, setLanguage, setText, setWrap } from "./editor";
@@ -622,6 +623,20 @@ const toolRuntime = createToolRuntime({
 });
 
 let menuHandles: MenuHandles | undefined;
+
+// The panel must exist before setupMenu: the actions object closes over it.
+const assistantPanel = initAssistantPanel({
+  settings,
+  runtime: toolRuntime,
+  workspaceRoot: () => workspaceRoot,
+  openPaths: () => coll.tabs.map((t) => t.meta.path).filter((p): p is string => p !== null),
+  onOpenSettings: () => openAiSettingsDialog(settings),
+  onClosePanel: () => {
+    assistantPanel.setVisible(false);
+    menuHandles?.assistantItem.setChecked(false);
+  },
+});
+
 try {
   menuHandles = await setupMenu(
     {
@@ -670,6 +685,9 @@ try {
         s.sidebarHidden = !on;
         saveUiLayout(s);
         applyUiLayout(s);
+      },
+      toggleAssistant: (on) => {
+        assistantPanel.setVisible(on);
       },
       chooseTheme: () => {
         void openThemeDialog({
