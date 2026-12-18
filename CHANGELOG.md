@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+### Added
+
+- AI assistant panel: chat with an agent that reads project files, proposes edits
+  (reviewed via a diff approval dialog), and compiles Typst to verify its work.
+- OpenAI-compatible and Anthropic provider support with configurable base URL, model,
+  and API key (AI settings dialog).
+- Built-in Typst skill automatically injected when the project is a Typst project.
+
 ### Changed
 
 - The Typst preview zooms smoothly and without lag: the pages are scaled with
