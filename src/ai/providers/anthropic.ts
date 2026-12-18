@@ -2,6 +2,7 @@ import type { AiProviderSettings } from "../../settings";
 import { readSse } from "../sse";
 import { safeParseJson } from "../types";
 import type { ConvoMessage, LlmClient, ToolCall } from "../types";
+import { joinUrl } from "./shared";
 
 const ANTHROPIC_VERSION = "2026-10-21";
 const ANTHROPIC_MAX_TOKENS = 8192;
@@ -28,10 +29,6 @@ interface AnthropicStreamEvent {
   content_block?: { type: string; id?: string; name?: string };
   delta?: { type: string; text?: string; partial_json?: string };
   error?: { message?: string };
-}
-
-function joinUrl(base: string, path: string): string {
-  return base.replace(/\/+$/, "") + path;
 }
 
 function toAnthropicMessages(convo: ConvoMessage[]): AnthropicMessage[] {

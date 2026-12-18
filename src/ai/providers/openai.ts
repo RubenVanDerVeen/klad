@@ -2,6 +2,7 @@ import type { AiProviderSettings } from "../../settings";
 import { readSse } from "../sse";
 import { safeParseJson } from "../types";
 import type { ConvoMessage, LlmClient, ToolCall, ToolDef } from "../types";
+import { joinUrl } from "./shared";
 
 interface OpenAiToolCallDelta {
   index: number;
@@ -11,10 +12,6 @@ interface OpenAiToolCallDelta {
 
 interface OpenAiChunk {
   choices?: { delta?: { content?: string; tool_calls?: OpenAiToolCallDelta[] }; finish_reason?: string | null }[];
-}
-
-function joinUrl(base: string, path: string): string {
-  return base.replace(/\/+$/, "") + path;
 }
 
 function toOpenAiMessage(m: ConvoMessage): Record<string, unknown> {
