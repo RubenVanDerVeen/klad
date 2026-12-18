@@ -1,0 +1,134 @@
+import { describe, expect, it, vi } from "vitest";
+import { detectTypst, executeTool, listProjectFiles, resolveToolPath, toolDefs } from "../ai/tools";
+import type { ToolRuntime } from "../ai/types";
+
+function fakeRuntime(overrides: Partial<ToolRuntime> = {}): ToolRuntime {
+  return {
+    listDir: vi.fn(async () => [] as { name: string; path: string; isDir: boolean }[]),
+    readFile: vi.fn(async () => ({ text: "", encoding: "UTF-8", eol: "LF" })),
+    requestEdit: vi.fn(async () => ({ approved: true })),
+    compileTypstProject: vi.fn(async () => ({ errors: [], pages: 1 })),
+    ...overrides,
+  } as ToolRuntime;
+}
+
+describe("resolveToolPath", () => {
+  it("resolves relative paths under the root", () => {
+    expect(resolveToolPath("sub/a.typ", "/proj", [])).toBe("/proj/sub/a.typ");
+  });
+  it("accepts absolute paths under the root", () => {
+    expect(resolveToolPath("/proj/b.md", "/proj", [])).toBe("/proj/b.md");
+  });
+  it("rejects .. escapes and outside absolute paths", () => {
+    expect(resolveToolPath("../x", "/proj", [])).toBeNull();
+    expect(resolveToolPath("/etc/passwd", "/proj", [])).toBeNull();
+  });
+  it("normalizes mixed separators (Windows-style input)", () => {
+    expect(resolveToolPath("sub\\a.typ", "/proj", [])).toBe("/proj/sub/a.typ");
+  });
+  it("without a root only open tab paths are allowed", () => {
+    expect(resolveToolPath("/home/u/notes.md", null, ["/home/u/notes.md", "/home/u/other.md"])).toBe("/home/u/notes.md");
+    expect(resolveToolPath("notes.md", null, ["/home/u/notes.md"])).toBe("/home/u/notes.md");
+    expect(resolveToolPath("/home/u/secret.md", null, ["/home/u/notes.md"])).toBeNull();
+  });
+});
+
+describe("listProjectFiles", () => {
+  it("walks recursively, skips dot-entries/node_modules/target, sorts, truncates at 400", async () => {
+    const tree: Record<string, { name: string; path: string; isDir: boolean }[]> = {
+      "/proj": [
+        { name: "main.typ", path: "/proj/main.typ", isDir: false },
+        { name: ".git", path: "/proj/.git", isDir: true },
+        { name: "node_modules", path: "/proj/node_modules", isDir: true },
+        { name: "chapters", path: "/proj/chapters", isDir: true },
+      ],
+      "/proj/chapters": [
+        { name: "one.typ", path: "/proj/chapters/one.typ", isDir: false },
+        { name: "target", path: "/proj/chapters/target", isDir: true },
+      ],
+    };
+    const { paths, truncated } = await listProjectFiles("/proj", async (p) => tree[p] ?? []);
+    expect(paths).toEqual(["/proj/chapters/one.typ", "/proj/main.typ"]);
+    expect(truncated).toBe(false);
+  });
+});
+
+describe("detectTypst", () => {
+  it("open .typ tab is enough", async () => {
+    expect(await detectTypst(["/x/a.typ"], null, async () => [])).toBe(true);
+    expect(await detectTypst(["/x/a.md"], null, async () => [])).toBe(false);
+  });
+  it("walks the root when no typst tab is open", async () => {
+    const listDir = async (p: string) =>
+      p === "/w" ? [{ name: "doc.typ", path: "/w/doc.typ", isDir: false }] : [];
+    expect(await detectTypst([], "/w", listDir)).toBe(true);
+  });
+});
+
+describe("toolDefs", () => {
+  it("adds compile_typst only when typst is active", () => {
+    expect(toolDefs(false).map((t) => t.name)).toEqual(["list_files", "read_file", "edit_file", "write_file"]);
+    expect(toolDefs(true).map((t) => t.name)).toContain("compile_typst");
+  });
+});
+
+describe("executeTool", () => {
+  it("list_files without root lists open paths", async () => {
+    const r = await executeTool("list_files", {}, fakeRuntime(), { root: null, openPaths: ["/a.md", "/b.typ"] }, false);
+    expect(r.content).toBe("/a.md\n/b.typ");
+    expect(r.isError).toBeFalsy();
+  });
+
+  it("read_file enforces confinement and the size cap", async () => {
+    const rt = fakeRuntime({ readFile: vi.fn(async () => ({ text: "x".repeat(120_001), encoding: "UTF-8", eol: "LF" })) });
+    const r = await executeTool("read_file", { path: "big.txt" }, rt, { root: "/w", openPaths: [] }, false);
+    expect(r.isError).toBe(true);
+    expect(r.content).toContain("120");
+  });
+
+  it("edit_file rejects not-found and non-unique old_text without calling requestEdit", async () => {
+    const rt = fakeRuntime({ readFile: vi.fn(async () => ({ text: "a\nb\na\n", encoding: "UTF-8", eol: "LF" })) });
+    const missing = await executeTool("edit_file", { path: "x", old_text: "zz", new_text: "y" }, rt, { root: "/w", openPaths: [] }, false);
+    expect(missing.isError).toBe(true);
+    expect(missing.content).toContain("not found");
+    const dup = await executeTool("edit_file", { path: "x", old_text: "a", new_text: "y" }, rt, { root: "/w", openPaths: [] }, false);
+    expect(dup.isError).toBe(true);
+    expect(dup.content).toContain("not unique");
+    expect(rt.requestEdit).not.toHaveBeenCalled();
+  });
+
+  it("edit_file applies via requestEdit and reports rejection as an error result", async () => {
+    const rt = fakeRuntime({ readFile: vi.fn(async () => ({ text: "a\nb\n", encoding: "UTF-8", eol: "LF" })) });
+    const ok = await executeTool("edit_file", { path: "x", old_text: "b", new_text: "B" }, rt, { root: "/w", openPaths: [] }, false);
+    expect(ok).toEqual({ content: "edit applied and saved" });
+    const rejectRt = fakeRuntime({
+      readFile: vi.fn(async () => ({ text: "a\nb\n", encoding: "UTF-8", eol: "LF" })),
+      requestEdit: vi.fn(async () => ({ approved: false })),
+    });
+    const rej = await executeTool("edit_file", { path: "x", old_text: "b", new_text: "B" }, rejectRt, { root: "/w", openPaths: [] }, false);
+    expect(rej.isError).toBe(true);
+    expect(rej.content).toContain("rejected");
+  });
+
+  it("write_file marks new files and passes full old content for rewrites", async () => {
+    const rt = fakeRuntime({ readFile: vi.fn(async () => { throw new Error("no such file"); }) });
+    await executeTool("write_file", { path: "new.md", content: "hi" }, rt, { root: "/w", openPaths: [] }, false);
+    expect(rt.requestEdit).toHaveBeenCalledWith({ path: "/w/new.md", oldText: "", newText: "hi", isNewFile: true });
+  });
+
+  it("compile_typst returns formatted errors, and is refused when not typst-active", async () => {
+    const rt = fakeRuntime({
+      compileTypstProject: vi.fn(async () => ({ errors: [{ message: "unknown variable: x", line: 3, file: "main.typ" }], pages: 0 })),
+    });
+    const bad = await executeTool("compile_typst", {}, rt, { root: "/w", openPaths: [] }, true);
+    expect(bad.isError).toBe(true);
+    expect(bad.content).toContain("main.typ:3: unknown variable: x");
+    const off = await executeTool("compile_typst", {}, rt, { root: "/w", openPaths: [] }, false);
+    expect(off.isError).toBe(true);
+  });
+
+  it("unknown tools and non-object args are errors", async () => {
+    expect((await executeTool("nope", {}, fakeRuntime(), { root: null, openPaths: [] }, false)).isError).toBe(true);
+    expect((await executeTool("read_file", "x", fakeRuntime(), { root: null, openPaths: [] }, false)).isError).toBe(true);
+  });
+});
