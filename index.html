@@ -27,6 +27,23 @@
           <div id="welcome-recents"></div>
         </div>
       </div>
+      <div class="pane-handle" id="assistant-handle"></div>
+      <section id="assistant" hidden>
+        <div id="assistant-header">
+          <span id="assistant-title">AI assistant</span>
+          <button class="btn small" id="assistantNewChat" title="New chat">New</button>
+          <button class="btn small" id="assistantSettings" title="AI settings">Settings</button>
+          <button class="btn small" id="assistantClose" title="Close panel">Close</button>
+        </div>
+        <div id="assistant-msgs"></div>
+        <div id="assistant-input-row">
+          <textarea id="assistant-input" rows="3" placeholder="Ask, or describe an edit…"></textarea>
+          <div id="assistant-actions">
+            <button class="btn small primary" id="assistantSend">Send</button>
+            <button class="btn small" id="assistantStop" hidden>Stop</button>
+          </div>
+        </div>
+      </section>
       <div class="pane-handle" id="preview-handle"></div>
       <div id="preview" hidden></div>
     </main>
@@ -67,6 +84,47 @@
       <div class="dlg-buttons">
         <button id="btnFontOk" class="btn primary">OK</button>
         <button id="btnFontCancel" class="btn">Cancel</button>
+      </div>
+    </dialog>
+
+    <dialog id="aiDialog">
+      <h3>AI settings</h3>
+      <label>Provider
+        <select id="aiProviderSel">
+          <option value="openai">OpenAI-compatible (OpenRouter, Ollama, LM Studio, ...)</option>
+          <option value="anthropic">Anthropic</option>
+        </select>
+      </label>
+      <div id="aiOpenaiFields">
+        <label>Base URL <input type="text" id="aiOpenaiBaseUrl" /></label>
+        <label>Model <input type="text" id="aiOpenaiModel" /></label>
+        <label>API key <input type="password" id="aiOpenaiKey" /></label>
+      </div>
+      <div id="aiAnthropicFields" hidden>
+        <label>Base URL <input type="text" id="aiAnthropicBaseUrl" /></label>
+        <label>Model <input type="text" id="aiAnthropicModel" /></label>
+        <label>API key <input type="password" id="aiAnthropicKey" /></label>
+      </div>
+      <p class="ai-dialog-hint">
+        Note: api.openai.com blocks direct calls from desktop apps. For the OpenAI-compatible
+        protocol use an endpoint that allows browser requests (OpenRouter, Ollama with
+        OLLAMA_ORIGINS set, LM Studio with CORS enabled). Anthropic works directly.
+      </p>
+      <div class="dlg-buttons">
+        <button class="btn" id="aiDialogCancel">Cancel</button>
+        <span class="dlg-spacer"></span>
+        <button class="btn primary" id="aiDialogSave">Save</button>
+      </div>
+    </dialog>
+
+    <dialog id="aiEditDialog">
+      <h3 id="aiEditTitle">Apply edit?</h3>
+      <div id="aiEditPath" class="ai-edit-path"></div>
+      <div id="aiEditDiff"></div>
+      <div class="dlg-buttons">
+        <button class="btn danger" id="aiEditReject">Reject</button>
+        <span class="dlg-spacer"></span>
+        <button class="btn primary" id="aiEditApprove">Approve</button>
       </div>
     </dialog>
 

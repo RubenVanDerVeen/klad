@@ -12,6 +12,7 @@ Simple cross-platform Notepad replacement (Windows + Linux) with live Markdown p
 - Live Typst preview (embedded `typst` compile, SVG per page) for `.typ`/`.typst` files - full package support (`@preview` download + local packages), see [Typst preview](#typst-preview)
 - **Typst packages** - manage local packages from **File → Typst packages…**: add by git URL, pull updates, remove; see [Typst packages](#typst-packages)
 - Multi-file projects via `File > Open Folder…` - sidebar file tree; Typst `#import`/`#include` and assets (e.g. `#image`) resolve against the folder, including unsaved edits in other tabs
+- **AI assistant** - chat with an agent that reads and edits your project files; every edit is shown as a diff for approval, and Typst projects get Typst-aware context and compile checks.
 - **Recent Folders** - the File menu lists your 10 most recently opened workspace folders; picking one switches the workspace instantly. Folders that no longer exist are pruned from the list with a note in the status bar.
 - Welcome page with quick actions and recent folders when no note is open
 - Resizable sidebar and preview columns (drag the handles between panes, double-click to reset) and `View > Toggle Sidebar` to collapse the tree; widths persist across restarts
@@ -188,6 +189,27 @@ namespace defaults to `local`:
 Adding, pulling, or removing a package recompiles the preview immediately.
 Requires git on your PATH.
 
+## AI assistant
+
+Klad has a built-in AI assistant panel (View → AI Assistant). The agent can list and read
+project files, propose edits, and compile Typst to check its work. Provider settings live in
+Format → AI Settings…, or in the Settings button in the assistant panel header.
+
+- **Providers:** OpenAI-compatible endpoints (OpenRouter, Ollama, LM Studio, ...) and
+  Anthropic. Configure base URL, model, and API key under AI settings.
+- **CORS note:** api.openai.com blocks direct calls from desktop apps. Use OpenRouter,
+  Ollama (set `OLLAMA_ORIGINS` to allow Klad's origin), or LM Studio (enable CORS) for the
+  OpenAI-compatible protocol. Anthropic works directly.
+- **Edits are gated:** every edit or new file is shown as a diff in an approval dialog
+  before anything is written. Approved edits open in an editor tab (undo-able) and are
+  saved immediately so compile checks reflect them.
+- **Typst projects:** when the open folder contains `.typ` files (or a Typst tab is open),
+  a built-in Typst skill is added to the assistant's context and a `compile_typst` tool
+  lets it verify its own edits.
+- **Privacy:** the API key is stored in Klad's local settings (localStorage, plaintext,
+  same as all Klad settings). Requests go only to the endpoint you configure. The agent
+  can only access files under the open folder (or open tabs).
+
 ## Development
 
 ```sh
@@ -201,7 +223,7 @@ npm run tauri build -- --no-default-features  # klad-lite: no Typst preview, muc
 
 Releases: push a `v*` tag; CI builds Windows + Linux artifacts into a draft GitHub release.
 
-## AI assistance
+## AI development workflow
 
 - **AI involvement:** AI-driven
 - **Method:** AI work is organized and professionally executed via a personal

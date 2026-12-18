@@ -4,9 +4,12 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { gotoLine, openSearchPanel } from "@codemirror/search";
 import { EditorView } from "@codemirror/view";
 import { askSave, showError } from "./dialogs";
+import { initAssistantPanel } from "./ai/panel";
+import { openAiSettingsDialog } from "./ai/settingsDialog";
 import { DocMeta, fileName, newDoc, windowTitle } from "./document";
 import { createEditor, DocKind, flashLine, getText, setLanguage, setText, setWrap } from "./editor";
 import {
+  compileTypst,
   getStartupFile,
   listDir,
   listenOpenFile,
@@ -14,6 +17,7 @@ import {
   saveFile,
   type JumpTarget,
 } from "./fileio";
+import { createToolRuntime } from "./ai/runtime";
 import { MenuHandles, setupMenu, syncRecentFolders } from "./menu";
 import { openPackagesDialog } from "./packages";
 import { clearSession, loadSession, saveSession, Session, toSession } from "./session";
@@ -560,7 +564,79 @@ async function doSaveAs(): Promise<void> {
   }
 }
 
+async function applyFileEdit(edit: { path: string; oldText: string; newText: string; isNewFile: boolean }): Promise<boolean> {
+  if (edit.isNewFile) {
+    // RuntimeTab (not TabState): the tab's EditorView lives here.
+    const rt = runtime.find((t) => t.meta.path === edit.path);
+    if (rt) {
+      switchToTab(rt.id);
+      setText(rt.view, edit.newText); // programmatic annotation keeps this undo-able
+    } else {
+      // createTab applies initialText via setText (main.ts:234-273)
+      appendAndActivate(createTab(edit.newText, { path: edit.path, encoding: "UTF-8", eol: "LF", dirty: true }));
+    }
+    await doSave(); // saves the active tab; encoding/EOL come from the tab meta
+    return true;
+  }
+  const tab = await openPath(edit.path); // opens or focuses the tab (main.ts:495-516)
+  if (!tab) return false;
+  const cur = getText(tab.view);
+  const i = cur.indexOf(edit.oldText);
+  if (i === -1) return false; // file drifted since validation
+  const next = cur.slice(0, i) + edit.newText + cur.slice(i + edit.oldText.length);
+  setText(tab.view, next); // programmatic annotation keeps this undo-able
+  await doSave(); // save immediately so compile_typst reflects the edit
+  return true;
+}
+
+/**
+ * Compile the open Typst project for the AI: the active tab when it is a Typst
+ * file, else the first open Typst tab. Mirrors currentTypstProject() but
+ * targets a Typst tab even when another file is active.
+ */
+async function compileTypstProjectForAi(): Promise<{ errors: { message: string; line?: number | null; file?: string | null }[]; pages: number }> {
+  const typTabs = runtime.filter((t) => t.meta.path !== null && /\.(typ|typst)$/i.test(t.meta.path));
+  const active = runtime.find((t) => t.id === coll.activeId);
+  const target = active && typTabs.some((t) => t.id === active.id) ? active : typTabs[0];
+  if (!target || target.meta.path === null) {
+    return { errors: [{ message: "no Typst file is open" }], pages: 0 };
+  }
+  const path = target.meta.path;
+  const root = workspaceRoot;
+  const entries: OverrideEntry[] = runtime.map((t) => ({
+    path: t.meta.path,
+    dirty: t.meta.dirty,
+    text: getText(t.view),
+  }));
+  const overrides = root ? collectOverrides(entries, root, path) : {};
+  try {
+    const res = await compileTypst(getText(target.view), path, root, overrides);
+    return { errors: res.errors, pages: res.pages.length };
+  } catch (e) {
+    return { errors: [{ message: e instanceof Error ? e.message : String(e) }], pages: 0 };
+  }
+}
+
+const toolRuntime = createToolRuntime({
+  applyEdit: applyFileEdit,
+  compileProject: compileTypstProjectForAi,
+});
+
 let menuHandles: MenuHandles | undefined;
+
+// The panel must exist before setupMenu: the actions object closes over it.
+const assistantPanel = initAssistantPanel({
+  settings,
+  runtime: toolRuntime,
+  workspaceRoot: () => workspaceRoot,
+  openPaths: () => coll.tabs.map((t) => t.meta.path).filter((p): p is string => p !== null),
+  onOpenSettings: () => openAiSettingsDialog(settings),
+  onClosePanel: () => {
+    assistantPanel.setVisible(false);
+    menuHandles?.assistantItem.setChecked(false);
+  },
+});
+
 try {
   menuHandles = await setupMenu(
     {
@@ -592,6 +668,7 @@ try {
       zoomReset: () => setZoom(100),
       jumpToPreview: () => jumpToPreviewFromCursor(),
       chooseFont: () => openFontDialog(),
+      chooseAiSettings: () => openAiSettingsDialog(settings),
       togglePreview: (on) => {
         const t = activeTab();
         if (!t) {
@@ -608,6 +685,9 @@ try {
         s.sidebarHidden = !on;
         saveUiLayout(s);
         applyUiLayout(s);
+      },
+      toggleAssistant: (on) => {
+        assistantPanel.setVisible(on);
       },
       chooseTheme: () => {
         void openThemeDialog({
