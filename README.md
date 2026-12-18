@@ -191,8 +191,9 @@ Requires git on your PATH.
 
 ## AI assistant
 
-Klad has a built-in AI assistant panel (View → AI assistant). The agent can list and read
-project files, propose edits, and compile Typst to check its work.
+Klad has a built-in AI assistant panel (View → AI Assistant). The agent can list and read
+project files, propose edits, and compile Typst to check its work. Provider settings live in
+Format → AI Settings…, or in the Settings button in the assistant panel header.
 
 - **Providers:** OpenAI-compatible endpoints (OpenRouter, Ollama, LM Studio, ...) and
   Anthropic. Configure base URL, model, and API key under AI settings.
