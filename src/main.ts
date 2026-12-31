@@ -630,6 +630,7 @@ const assistantPanel = initAssistantPanel({
   runtime: toolRuntime,
   workspaceRoot: () => workspaceRoot,
   openPaths: () => coll.tabs.map((t) => t.meta.path).filter((p): p is string => p !== null),
+  activePath: () => activeTab()?.meta.path ?? null,
   onOpenSettings: () => openAiSettingsDialog(settings),
   onClosePanel: () => {
     assistantPanel.setVisible(false);

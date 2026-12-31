@@ -1,5 +1,5 @@
 import type { ConvoMessage, LlmClient, ToolDef, ToolRuntime, ToolResult } from "./types";
-import { executeTool } from "./tools";
+import { executeTool, type ToolContext } from "./tools";
 
 export const MAX_TOOL_ROUNDS = 12;
 export const MAX_MESSAGES_SENT = 50;
@@ -7,7 +7,7 @@ export const MAX_MESSAGES_SENT = 50;
 export interface AgentDeps {
   client: LlmClient;
   runtime: ToolRuntime;
-  ctx: { root: string | null; openPaths: string[] };
+  ctx: ToolContext;
   typstActive: boolean;
   system: string;
   tools: ToolDef[];
