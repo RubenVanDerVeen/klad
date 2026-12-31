@@ -7,7 +7,7 @@ import {
   ASSISTANT_H_MAX,
   ASSISTANT_H_MIN,
   assistantHeightBounds,
-  clampPaneWidth,
+  clampPaneSize,
   parseUiLayout,
   previewBounds,
   loadUiLayout,
@@ -18,15 +18,15 @@ import {
   type UiLayout,
 } from "../uilayout";
 
-describe("clampPaneWidth", () => {
+describe("clampPaneSize", () => {
   it("clamps into range and rounds", () => {
-    expect(clampPaneWidth(10, 140, 480)).toBe(140);
-    expect(clampPaneWidth(9999, 140, 480)).toBe(480);
-    expect(clampPaneWidth(220.6, 140, 480)).toBe(221);
+    expect(clampPaneSize(10, 140, 480)).toBe(140);
+    expect(clampPaneSize(9999, 140, 480)).toBe(480);
+    expect(clampPaneSize(220.6, 140, 480)).toBe(221);
   });
   it("maps non-finite to min", () => {
-    expect(clampPaneWidth(NaN, 140, 480)).toBe(140);
-    expect(clampPaneWidth(Infinity, 140, 480)).toBe(480);
+    expect(clampPaneSize(NaN, 140, 480)).toBe(140);
+    expect(clampPaneSize(Infinity, 140, 480)).toBe(480);
   });
 });
 

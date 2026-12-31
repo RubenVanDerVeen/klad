@@ -27,7 +27,7 @@ const KEY = "klad-ui";
 
 let current: UiLayout = { ...DEFAULT_UI_LAYOUT };
 
-export function clampPaneWidth(w: number, min: number, max: number): number {
+export function clampPaneSize(w: number, min: number, max: number): number {
   if (Number.isNaN(w)) return min;
   return Math.min(max, Math.max(min, Math.round(w)));
 }
@@ -52,15 +52,15 @@ export function parseUiLayout(raw: unknown): UiLayout {
   return {
     sidebarWidth:
       typeof o.sidebarWidth === "number"
-        ? clampPaneWidth(o.sidebarWidth, SIDEBAR_MIN, SIDEBAR_MAX)
+        ? clampPaneSize(o.sidebarWidth, SIDEBAR_MIN, SIDEBAR_MAX)
         : DEFAULT_UI_LAYOUT.sidebarWidth,
     previewWidth:
       typeof o.previewWidth === "number"
-        ? clampPaneWidth(o.previewWidth, PREVIEW_MIN, PREVIEW_MAX)
+        ? clampPaneSize(o.previewWidth, PREVIEW_MIN, PREVIEW_MAX)
         : DEFAULT_UI_LAYOUT.previewWidth,
     assistantHeight:
       typeof o.assistantHeight === "number"
-        ? clampPaneWidth(o.assistantHeight, ASSISTANT_H_MIN, ASSISTANT_H_MAX)
+        ? clampPaneSize(o.assistantHeight, ASSISTANT_H_MIN, ASSISTANT_H_MAX)
         : DEFAULT_UI_LAYOUT.assistantHeight,
     sidebarHidden: Boolean(o.sidebarHidden),
   };
@@ -152,7 +152,7 @@ export function initPanelSplitters(): void {
     (e) => {
       const left = content.getBoundingClientRect().left;
       const s = getUiLayout();
-      s.sidebarWidth = clampPaneWidth(e.clientX - left, SIDEBAR_MIN, SIDEBAR_MAX);
+      s.sidebarWidth = clampPaneSize(e.clientX - left, SIDEBAR_MIN, SIDEBAR_MAX);
       s.sidebarHidden = false;
       applyUiLayout(s);
     },
@@ -165,7 +165,7 @@ export function initPanelSplitters(): void {
       const rect = content.getBoundingClientRect();
       const s = getUiLayout();
       const b = previewBounds(rect.width, s.sidebarWidth, s.sidebarHidden);
-      s.previewWidth = clampPaneWidth(rect.right - e.clientX, b.min, b.max);
+      s.previewWidth = clampPaneSize(rect.right - e.clientX, b.min, b.max);
       applyUiLayout(s);
     },
     () => reset("preview"),
@@ -179,7 +179,7 @@ export function initPanelSplitters(): void {
         const rect = content.getBoundingClientRect();
         const b = assistantHeightBounds(rect.height);
         const s = getUiLayout();
-        s.assistantHeight = clampPaneWidth(rect.bottom - e.clientY, b.min, b.max);
+        s.assistantHeight = clampPaneSize(rect.bottom - e.clientY, b.min, b.max);
         applyUiLayout(s);
       },
       () => reset("assistant"),
