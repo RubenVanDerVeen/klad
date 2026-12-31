@@ -29,8 +29,8 @@ Oldest-first, all 2026-12-31, base `main` (`eb647c3`):
 | `267ffbf` | fix(ai) | surface failed saves as tool errors instead of phantom write success (Task 2) |
 | `2cc1486` | refactor(ai) | reuse isWindowsStyle in the absolute-path predicate (code-standardizer quick-fix) |
 | `2eae6cf` | docs(choices) | record OS-native tool path resolution decision (this close-out: decision record + index row + superseded status line) |
-| (this close-out) | docs(features) | this report (README freshness check ran, no edits needed) |
-| (this close-out) | chore(release) | bump version to 0.19.1 (three version fields + CHANGELOG fold) |
+| `d0c1437` | docs(features) | this report (README freshness check ran, no edits needed) |
+| `c190955` | chore(release) | bump version to 0.19.1 (three version fields + CHANGELOG fold) |
 
 All commits are valid Conventional Commits 1.0.0; the `commit-msg` hook was active throughout (`core.hooksPath .githooks`), and the pre-commit P1 em-dash rule was satisfied (verified by grep before each commit).
 
