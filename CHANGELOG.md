@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ---
 
-## [Unreleased]
+## [0.19.1] - 2026-12-31
 
 ### Fixed
 
@@ -313,3 +313,4 @@ Initial release: cross-platform Notepad replacement with live Markdown preview (
 [0.16.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.16.0
 [0.17.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.17.0
 [0.19.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.19.0
+[0.19.1]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.19.1
