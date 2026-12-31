@@ -40,6 +40,7 @@ function deps(overrides: Partial<Parameters<typeof initAssistantPanel>[0]> = {})
     } as unknown as ToolRuntime,
     workspaceRoot: () => "/w" as string | null,
     openPaths: () => [] as string[],
+    activePath: () => null as string | null,
     makeClient: vi.fn(() => clientReturning([{ role: "assistant", text: "answer" }])),
     onOpenSettings: vi.fn(),
     onClosePanel: vi.fn(),
@@ -104,6 +105,30 @@ describe("initAssistantPanel", () => {
     initAssistantPanel(deps({ onOpenSettings }));
     click("assistantSettings");
     expect(onOpenSettings).toHaveBeenCalled();
+  });
+
+  it("the system prompt sent to the client names the active file when it is outside the root", async () => {
+    let seenSystem = "";
+    const capturing: LlmClient = {
+      buildRequest: (_c, system) => {
+        seenSystem = system;
+        return { url: "http://x", headers: {}, body: {} };
+      },
+      consume: async () => ({ role: "assistant", text: "ok" }),
+    };
+    initAssistantPanel(
+      deps({
+        workspaceRoot: () => "/w",
+        openPaths: () => [],
+        activePath: () => "/outside/notes.md",
+        makeClient: vi.fn(() => capturing),
+      }),
+    );
+    (document.getElementById("assistant-input") as HTMLTextAreaElement).value = "hi";
+    click("assistantSend");
+    await flush();
+    expect(seenSystem).toContain("/outside/notes.md");
+    expect(seenSystem).toContain("outside the project");
   });
 
   it("setVisible toggles the pane", () => {

@@ -13,39 +13,43 @@
         <div id="tree"></div>
       </aside>
       <div class="pane-handle" id="sidebar-handle"></div>
-      <div id="editor"></div>
-      <div id="welcome" hidden>
-        <div class="welcome-card">
-          <h1>Welcome to Klad</h1>
-          <p class="welcome-sub">Create or open a note to get started.</p>
-          <div class="welcome-actions">
-            <button class="btn primary" id="welcome-new" type="button">New Note</button>
-            <button class="btn" id="welcome-open" type="button">Open File</button>
-            <button class="btn" id="welcome-open-folder" type="button">Open Folder</button>
+      <div id="main-col">
+        <div id="panes-row">
+          <div id="editor"></div>
+          <div id="welcome" hidden>
+            <div class="welcome-card">
+              <h1>Welcome to Klad</h1>
+              <p class="welcome-sub">Create or open a note to get started.</p>
+              <div class="welcome-actions">
+                <button class="btn primary" id="welcome-new" type="button">New Note</button>
+                <button class="btn" id="welcome-open" type="button">Open File</button>
+                <button class="btn" id="welcome-open-folder" type="button">Open Folder</button>
+              </div>
+              <h2 class="welcome-recents-title">Recent folders</h2>
+              <div id="welcome-recents"></div>
+            </div>
           </div>
-          <h2 class="welcome-recents-title">Recent folders</h2>
-          <div id="welcome-recents"></div>
+          <div class="pane-handle" id="preview-handle"></div>
+          <div id="preview" hidden></div>
         </div>
+        <div class="pane-handle row" id="assistant-handle"></div>
+        <section id="assistant" hidden>
+          <div id="assistant-header">
+            <span id="assistant-title">AI assistant</span>
+            <button class="btn small" id="assistantNewChat" title="New chat">New</button>
+            <button class="btn small" id="assistantSettings" title="AI settings">Settings</button>
+            <button class="btn small" id="assistantClose" title="Close panel">Close</button>
+          </div>
+          <div id="assistant-msgs"></div>
+          <div id="assistant-input-row">
+            <textarea id="assistant-input" rows="3" placeholder="Ask, or describe an edit…"></textarea>
+            <div id="assistant-actions">
+              <button class="btn small primary" id="assistantSend">Send</button>
+              <button class="btn small" id="assistantStop" hidden>Stop</button>
+            </div>
+          </div>
+        </section>
       </div>
-      <div class="pane-handle" id="assistant-handle"></div>
-      <section id="assistant" hidden>
-        <div id="assistant-header">
-          <span id="assistant-title">AI assistant</span>
-          <button class="btn small" id="assistantNewChat" title="New chat">New</button>
-          <button class="btn small" id="assistantSettings" title="AI settings">Settings</button>
-          <button class="btn small" id="assistantClose" title="Close panel">Close</button>
-        </div>
-        <div id="assistant-msgs"></div>
-        <div id="assistant-input-row">
-          <textarea id="assistant-input" rows="3" placeholder="Ask, or describe an edit…"></textarea>
-          <div id="assistant-actions">
-            <button class="btn small primary" id="assistantSend">Send</button>
-            <button class="btn small" id="assistantStop" hidden>Stop</button>
-          </div>
-        </div>
-      </section>
-      <div class="pane-handle" id="preview-handle"></div>
-      <div id="preview" hidden></div>
     </main>
     <div id="statusbar"></div>
 
@@ -106,16 +110,60 @@
         <label>API key <input type="password" id="aiAnthropicKey" /></label>
       </div>
       <p class="ai-dialog-hint">
-        Note: api.openai.com blocks direct calls from desktop apps. For the OpenAI-compatible
-        protocol use an endpoint that allows browser requests (OpenRouter, Ollama with
-        OLLAMA_ORIGINS set, LM Studio with CORS enabled). Anthropic works directly.
+        The endpoint must allow browser (CORS) requests. If one protocol fails, try the
+        other: the Setup guide button lists tested endpoints.
       </p>
       <div class="dlg-buttons">
-        <button class="btn" id="aiDialogCancel">Cancel</button>
+        <button class="btn" id="aiSetupGuide">Setup guide</button>
         <span class="dlg-spacer"></span>
+        <button class="btn" id="aiDialogCancel">Cancel</button>
         <button class="btn primary" id="aiDialogSave">Save</button>
       </div>
     </dialog>
+
+<dialog id="aiSetupDialog">
+  <h3>AI assistant setup</h3>
+  <p>
+    Klad calls your AI provider directly, with no server in between. You need a provider
+    whose endpoint allows browser (CORS) requests, and three things to fill in under AI
+    settings (View → AI assistant, then the Settings button in the panel): a base URL,
+    a model ID, and an API key.
+  </p>
+  <h4>Tested endpoints</h4>
+  <ul>
+    <li><strong>Anthropic</strong>: provider Anthropic, base URL
+      <code>https://api.anthropic.com</code>. Works directly.</li>
+    <li><strong>MiniMax M Plan</strong>: provider OpenAI-compatible, base URL
+      <code>https://api.minimax.io/v1</code>, model <code>MiniMax-M3.1-Flash</code> (M Plan
+      key from platform.minimax.io). MiniMax's Anthropic-compatible endpoint
+      (<code>https://api.minimax.io/anthropic</code>) rejects browser requests, so use the
+      OpenAI-compatible one.</li>
+    <li><strong>OpenRouter</strong>: provider OpenAI-compatible, base URL
+      <code>https://openrouter.ai/api/v1</code>, any model ID it lists.</li>
+    <li><strong>Ollama</strong>: provider OpenAI-compatible, base URL
+      <code>http://localhost:11434/v1</code>. Start it with <code>OLLAMA_ORIGINS</code>
+      set to allow Klad's origin.</li>
+    <li><strong>LM Studio</strong>: provider OpenAI-compatible, base URL
+      <code>http://localhost:1234/v1</code>. Enable CORS in its server settings.</li>
+  </ul>
+  <h4>If a request fails</h4>
+  <p>
+    "request failed (Load failed)" means the endpoint blocked the call at the network
+    level. If one provider protocol fails, try switching the provider in AI settings:
+    endpoints differ in which protocol they allow. api.openai.com itself blocks browser
+    calls, so use a proxy endpoint such as OpenRouter for OpenAI models.
+  </p>
+  <h4>Privacy</h4>
+  <p>
+    The API key is stored in Klad's local settings (localStorage, plaintext, same as all
+    Klad settings). Requests go only to the endpoint you configure. The agent can only
+    access files under the open folder or in open tabs.
+  </p>
+  <div class="dlg-buttons">
+    <span class="dlg-spacer"></span>
+    <button class="btn primary" id="aiSetupClose">Close</button>
+  </div>
+</dialog>
 
     <dialog id="aiEditDialog">
       <h3 id="aiEditTitle">Apply edit?</h3>

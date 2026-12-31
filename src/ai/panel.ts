@@ -3,7 +3,7 @@ import { createChatUi, type ChatUi } from "./chat";
 import { anthropicClient } from "./providers/anthropic";
 import { openaiClient } from "./providers/openai";
 import { buildSystemPrompt } from "./prompts";
-import { detectTypst, toolDefs } from "./tools";
+import { detectTypst, sameOrUnder, toolDefs } from "./tools";
 import type { AiProviderSettings, Settings } from "../settings";
 import type { ConvoMessage, LlmClient, ToolRuntime } from "./types";
 import { renderMarkdown } from "../markdown";
@@ -17,6 +17,8 @@ export interface PanelDeps {
   runtime: ToolRuntime;
   workspaceRoot(): string | null;
   openPaths(): string[];
+  /** The active tab's file path (null when the tab is untitled or no tab is open). */
+  activePath(): string | null;
   /** Injected by tests; defaults to the real provider clients. */
   makeClient?(provider: "openai" | "anthropic", cfg: AiProviderSettings): LlmClient;
   onOpenSettings(): void;
@@ -92,6 +94,9 @@ export function initAssistantPanel(deps: PanelDeps): { setVisible(on: boolean): 
     chat.appendUser(text);
     try {
       const typstActive = await detectTypst(deps.openPaths(), deps.workspaceRoot(), deps.runtime.listDir);
+      const root = deps.workspaceRoot();
+      const activePath = deps.activePath();
+      const active = activePath ? { path: activePath, inProject: root !== null && sameOrUnder(activePath, root) } : null;
       const controller = new AbortController();
       currentAbort = controller;
       convo = await runAgentTurn(
@@ -100,9 +105,9 @@ export function initAssistantPanel(deps: PanelDeps): { setVisible(on: boolean): 
         {
           client: (deps.makeClient ?? defaultMakeClient)(ai.provider, cfg),
           runtime: deps.runtime,
-          ctx: { root: deps.workspaceRoot(), openPaths: deps.openPaths() },
+          ctx: { root, openPaths: deps.openPaths(), activePath },
           typstActive,
-          system: buildSystemPrompt(typstActive),
+          system: buildSystemPrompt(typstActive, active),
           tools: toolDefs(typstActive),
         },
         events,

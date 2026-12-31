@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ---
 
-## [Unreleased]
+## [0.19.0] - 2026-12-31
 
 ### Added
 
@@ -15,9 +15,13 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - OpenAI-compatible and Anthropic provider support with configurable base URL, model,
   and API key (AI settings dialog).
 - Built-in Typst skill automatically injected when the project is a Typst project.
+- In-app AI setup guide dialog (Setup guide button in AI settings) listing tested
+  provider endpoints and CORS troubleshooting.
 
 ### Changed
 
+- Provider-neutral network error hint in the AI assistant: if one provider protocol
+  fails, try the other.
 - The Typst preview zooms smoothly and without lag: the pages are scaled with
   a compositor transform instead of a per-page CSS `zoom`, so a zoom tick no
   longer re-lays out every rendered page. Ctrl+wheel is throttled to one step
@@ -30,6 +34,11 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   instead of once per compile. The preview side patches only the pages whose
   SVG output actually changed (byte-identical output skips the DOM entirely),
   and the edit-to-compile debounce drops from 400 ms to 250 ms.
+- The AI assistant panel is now a resizable bottom drawer below the editor and
+  preview panes, instead of a column squeezed between them.
+- With a folder open, the AI assistant can also read and edit the file you are
+  currently editing when it lies outside the folder, and it is told which file
+  is active. Without a folder, files open in tabs remain accessible.
 
 ### Fixed
 
@@ -291,3 +300,4 @@ Initial release: cross-platform Notepad replacement with live Markdown preview (
 [0.15.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.15.0
 [0.16.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.16.0
 [0.17.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.17.0
+[0.19.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.19.0

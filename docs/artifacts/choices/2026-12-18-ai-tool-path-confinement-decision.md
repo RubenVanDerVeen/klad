@@ -1,7 +1,7 @@
 # AI tool paths: confined to the workspace root or open tabs
 
 - Date: 2026-12-18
-- Status: active
+- Status: superseded (with a root open, the reachable set widened to the root plus the active tab's file, per `2026-12-31-ai-tool-path-active-file-decision.md`; the rootless clause carries over unchanged)
 - Source: docs/artifacts/features/ai-assistant/2026-12-18-ai-assistant-design.md
 
 ## Choice

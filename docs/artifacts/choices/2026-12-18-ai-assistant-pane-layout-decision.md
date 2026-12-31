@@ -1,7 +1,7 @@
 # AI assistant pane: third column right of the editor, own splitter, View toggle
 
 - Date: 2026-12-18
-- Status: active
+- Status: superseded (the panel became a resizable bottom drawer below the editor and preview panes, per `2026-12-31-ai-assistant-bottom-drawer-decision.md`; the View-toggle and checkmark-sync clauses carry over unchanged)
 - Source: docs/artifacts/features/ai-assistant/2026-12-18-ai-assistant-design.md
 
 ## Choice

@@ -13,7 +13,7 @@ Klad is a cross-platform Notepad replacement for Windows and Linux with live Mar
 - **Editor:** line numbers for every file type; Typst and Markdown syntax highlighting via `src/highlight.ts`.
 - **Themes:** the 26 CSS custom properties are applied inline by `src/themes.ts`, plus derived vars computed at apply time (`--flash-bg`, `--overlay-hover`, `--accent-contrast`); derived vars are not theme keys and are not stored in theme files (the 8 `--tok-*` names are a fixed contract with `src/highlight.ts`); the Typst preview paper stays white.
 - **Preview:** Markdown/mermaid/plot rendering uses the shared `schets` package (adapters in `src/markdown.ts`, `src/mermaid.ts`, `src/plot.ts`; `marked` + `dompurify` peers); Typst uses embedded compilation and SVG output; CSV renders a table via `src/csv.ts` (frontend parse, no IPC). The Typst preview keeps its own zoom (fit-width default, with the controls in a bar pinned to the top of the preview pane) and scroll position, jumps to the source on click, and to the cursor's rendered position on Ctrl+J.
-- **AI assistant:** frontend-only (`src/ai/`, plain `fetch`, no backend commands); tool paths are confined to the workspace root or open tabs; edit tools are gated by the diff-approval dialog.
+- **AI assistant:** frontend-only (`src/ai/`, plain `fetch`, no backend commands); tool paths are confined to the workspace root plus the active tab (all open tabs when no root is open); edit tools are gated by the diff-approval dialog; the assistant panel is a resizable bottom drawer under the editor and preview panes.
 - **UI:** native DOM and `<dialog>`; do not introduce React or Svelte.
 - **Tests:** `npm test` and `cd src-tauri && cargo test`.
 
@@ -32,7 +32,7 @@ Klad is a cross-platform Notepad replacement for Windows and Linux with live Mar
 - **Sync targets:** `package.json` -> `version`, `src-tauri/Cargo.toml` -> `[package].version`.
 - **Policy:** SemVer 2.0.0; release policy is defined by the project-standardization versioning reference.
 - **Trigger:** release cutting is deliberate and updates `[Unreleased]` in `CHANGELOG.md`.
-- **Last release:** `v0.17.0` - 2026-12-17.
+- **Last release:** `v0.19.0` - 2026-12-31.
 
 ## Components
 | Area | Location | Purpose |
@@ -50,7 +50,7 @@ Klad is a cross-platform Notepad replacement for Windows and Linux with live Mar
 | Package manager | `src/packages.ts`, `src-tauri/src/pkg_cmds.rs` | Typst local package list/add/pull/remove |
 | Themes | `src/themes.ts`, `src/themeDialog.ts`, `src-tauri/src/fs_cmds.rs` | Theme definitions, CSS-var application, theme dialogs, theme file commands |
 | Styling | `src/styles.css` | Design tokens, shared button/field/list-row control classes |
-| AI assistant | `src/ai/` | Chat panel, agent loop, LLM provider adapters, file tools (approval-gated), Typst skill |
+| AI assistant | `src/ai/` | Bottom-drawer chat panel (resizable height, under the editor and preview panes), agent loop, LLM provider adapters, file tools (approval-gated, workspace root plus the active file), Typst skill |
 
 ## Architecture
 Layers and the only allowed direction of calls:

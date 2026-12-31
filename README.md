@@ -191,24 +191,32 @@ Requires git on your PATH.
 
 ## AI assistant
 
-Klad has a built-in AI assistant panel (View → AI Assistant). The agent can list and read
-project files, propose edits, and compile Typst to check its work. Provider settings live in
+Klad has a built-in AI assistant panel (View → AI Assistant). The panel is a bottom
+drawer under the editor and preview panes: drag the handle above it to change its
+height, and toggle it from the View menu. The agent can list and read project files,
+propose edits, and compile Typst to check its work. Provider settings live in
 Format → AI Settings…, or in the Settings button in the assistant panel header.
 
-- **Providers:** OpenAI-compatible endpoints (OpenRouter, Ollama, LM Studio, ...) and
-  Anthropic. Configure base URL, model, and API key under AI settings.
-- **CORS note:** api.openai.com blocks direct calls from desktop apps. Use OpenRouter,
-  Ollama (set `OLLAMA_ORIGINS` to allow Klad's origin), or LM Studio (enable CORS) for the
-  OpenAI-compatible protocol. Anthropic works directly.
+- **Providers:** OpenAI-compatible endpoints (OpenRouter, Ollama, LM Studio, MiniMax,
+  ...) and Anthropic. Configure base URL, model, and API key under AI settings; the
+  in-app setup guide (Setup guide button in AI settings) lists tested endpoints.
+- **CORS note:** Klad calls endpoints directly, so they must allow browser (CORS)
+  requests. api.openai.com blocks them; use OpenRouter, Ollama (set `OLLAMA_ORIGINS` to
+  allow Klad's origin), LM Studio (enable CORS), or Anthropic directly. MiniMax M Plan
+  works over its OpenAI-compatible endpoint (`https://api.minimax.io/v1`) but not its
+  Anthropic-compatible one. If a request fails with "Load failed", try the other
+  provider protocol.
 - **Edits are gated:** every edit or new file is shown as a diff in an approval dialog
   before anything is written. Approved edits open in an editor tab (undo-able) and are
   saved immediately so compile checks reflect them.
 - **Typst projects:** when the open folder contains `.typ` files (or a Typst tab is open),
   a built-in Typst skill is added to the assistant's context and a `compile_typst` tool
   lets it verify its own edits.
+- **File access:** with a folder open, the agent reaches the project files plus the file
+  you are currently editing, even when that file lies outside the folder (the assistant is
+  told which file is active). Without a folder, the files open in tabs remain accessible.
 - **Privacy:** the API key is stored in Klad's local settings (localStorage, plaintext,
-  same as all Klad settings). Requests go only to the endpoint you configure. The agent
-  can only access files under the open folder (or open tabs).
+  same as all Klad settings). Requests go only to the endpoint you configure.
 
 ## Development
 

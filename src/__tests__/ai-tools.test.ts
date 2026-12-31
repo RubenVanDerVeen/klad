@@ -31,6 +31,16 @@ describe("resolveToolPath", () => {
     expect(resolveToolPath("notes.md", null, ["/home/u/notes.md"])).toBe("/home/u/notes.md");
     expect(resolveToolPath("/home/u/secret.md", null, ["/home/u/notes.md"])).toBeNull();
   });
+  it("with a root, the active file's exact path resolves even outside the root", () => {
+    expect(resolveToolPath("/home/u/notes.md", "/proj", [], "/home/u/notes.md")).toBe("/home/u/notes.md");
+  });
+  it("with a root, other outside paths stay rejected even when an active file is set", () => {
+    expect(resolveToolPath("/home/u/other.md", "/proj", [], "/home/u/notes.md")).toBeNull();
+    expect(resolveToolPath("/etc/passwd", "/proj", [], "/home/u/notes.md")).toBeNull();
+  });
+  it("with a root, .. escapes that do not land on the active file stay rejected", () => {
+    expect(resolveToolPath("../notes.md", "/proj", [], "/home/u/notes.md")).toBeNull();
+  });
 });
 
 describe("listProjectFiles", () => {
@@ -77,6 +87,32 @@ describe("executeTool", () => {
     const r = await executeTool("list_files", {}, fakeRuntime(), { root: null, openPaths: ["/a.md", "/b.typ"] }, false);
     expect(r.content).toBe("/a.md\n/b.typ");
     expect(r.isError).toBeFalsy();
+  });
+
+  it("list_files with a root appends the active file when it is outside the project", async () => {
+    const rt = fakeRuntime({
+      listDir: vi.fn(async () => [{ name: "a.md", path: "/proj/a.md", isDir: false }]),
+    });
+    const r = await executeTool("list_files", {}, rt, { root: "/proj", openPaths: [], activePath: "/home/u/n.md" }, false);
+    expect(r.content).toBe("/proj/a.md\nopen (outside the project): /home/u/n.md");
+    expect(r.isError).toBeFalsy();
+  });
+
+  it("list_files with a root does not append the active file when it is inside the project", async () => {
+    const rt = fakeRuntime({
+      listDir: vi.fn(async () => [{ name: "a.md", path: "/proj/a.md", isDir: false }]),
+    });
+    const r = await executeTool("list_files", {}, rt, { root: "/proj", openPaths: [], activePath: "/proj/a.md" }, false);
+    expect(r.content).toBe("/proj/a.md");
+  });
+
+  it("read_file reads the active file outside the root and still rejects other outside files", async () => {
+    const rt = fakeRuntime({ readFile: vi.fn(async () => ({ text: "hi", encoding: "UTF-8", eol: "LF" })) });
+    const ok = await executeTool("read_file", { path: "/home/u/n.md" }, rt, { root: "/proj", openPaths: [], activePath: "/home/u/n.md" }, false);
+    expect(ok).toEqual({ content: "hi" });
+    const bad = await executeTool("read_file", { path: "/home/u/other.md" }, rt, { root: "/proj", openPaths: [], activePath: "/home/u/n.md" }, false);
+    expect(bad.isError).toBe(true);
+    expect(bad.content).toContain("active file");
   });
 
   it("read_file enforces confinement and the size cap", async () => {

@@ -3,6 +3,8 @@ import type { ToolDef, ToolResult, ToolRuntime } from "./types";
 export interface ToolContext {
   root: string | null;
   openPaths: string[];
+  /** The active tab's file; with a root open, this one file is reachable even outside the root. */
+  activePath?: string | null;
 }
 
 type DirEntry = { name: string; path: string; isDir: boolean };
@@ -30,7 +32,7 @@ function normalizePath(p: string): string {
   return "/" + out.join("/");
 }
 
-function sameOrUnder(path: string, root: string): boolean {
+export function sameOrUnder(path: string, root: string): boolean {
   const p = normalizePath(path);
   const r = normalizePath(root);
   const fold = /^[A-Za-z]:/.test(r); // windows drive-letter root: case-insensitive compare
@@ -39,12 +41,19 @@ function sameOrUnder(path: string, root: string): boolean {
   return a === b || a.startsWith(b + "/");
 }
 
-export function resolveToolPath(input: string, root: string | null, openPaths: string[]): string | null {
+export function resolveToolPath(
+  input: string,
+  root: string | null,
+  openPaths: string[],
+  activePath?: string | null,
+): string | null {
   if (typeof input !== "string" || !input.trim()) return null;
   const p = input.trim();
   if (root) {
     const abs = p.startsWith("/") || /^[A-Za-z]:[\\/]/.test(p) ? p : root.replace(/\/+$/, "") + "/" + p;
-    return sameOrUnder(abs, root) ? normalizePath(abs) : null;
+    if (sameOrUnder(abs, root)) return normalizePath(abs);
+    if (activePath && normalizePath(abs) === normalizePath(activePath)) return normalizePath(abs);
+    return null;
   }
   const hit = openPaths.find((op) => op === p || normalizePath(op).endsWith(normalizePath(p)));
   return hit ?? null;
@@ -106,7 +115,7 @@ export function toolDefs(typstActive: boolean): ToolDef[] {
     {
       name: "read_file",
       description:
-        "Read a file's full text. path is relative to the project root (or an open file's path when no folder is open). Files larger than 120 KB are rejected - use edit_file with unique snippets instead.",
+        "Read a file's full text. path is relative to the project root, an open file's path when no folder is open, or the currently active file (which may lie outside the project). Files larger than 120 KB are rejected - use edit_file with unique snippets instead.",
       parameters: {
         type: "object",
         properties: { path: { type: "string", description: "File path" } },
@@ -161,6 +170,12 @@ function err(content: string): ToolResult {
   return { content, isError: true };
 }
 
+function outsideMsg(ctx: ToolContext): string {
+  return ctx.root
+    ? "path is outside the project and is not the active file; with a folder open, only project files and the currently active file are accessible"
+    : "no open file matches this path";
+}
+
 export async function executeTool(
   name: string,
   args: unknown,
@@ -176,11 +191,15 @@ export async function executeTool(
     case "list_files": {
       if (!ctx.root) return { content: ctx.openPaths.join("\n") };
       const { paths, truncated } = await listProjectFiles(ctx.root, runtime.listDir);
-      return { content: paths.join("\n") + (truncated ? "\n...truncated at 400 entries" : "") };
+      const lines = [paths.join("\n") + (truncated ? "\n...truncated at 400 entries" : "")];
+      if (ctx.activePath && !sameOrUnder(ctx.activePath, ctx.root)) {
+        lines.push(`open (outside the project): ${ctx.activePath}`);
+      }
+      return { content: lines.filter(Boolean).join("\n") };
     }
     case "read_file": {
-      const abs = resolveToolPath(String(a.path ?? ""), ctx.root, ctx.openPaths);
-      if (!abs) return err("path is outside the project or no open file matches");
+      const abs = resolveToolPath(String(a.path ?? ""), ctx.root, ctx.openPaths, ctx.activePath);
+      if (!abs) return err(outsideMsg(ctx));
       try {
         const doc = await runtime.readFile(abs);
         if (doc.text.length > MAX_READ_BYTES) {
@@ -192,8 +211,8 @@ export async function executeTool(
       }
     }
     case "edit_file": {
-      const abs = resolveToolPath(String(a.path ?? ""), ctx.root, ctx.openPaths);
-      if (!abs) return err("path is outside the project or no open file matches");
+      const abs = resolveToolPath(String(a.path ?? ""), ctx.root, ctx.openPaths, ctx.activePath);
+      if (!abs) return err(outsideMsg(ctx));
       const oldText = String(a.old_text ?? "");
       const newText = String(a.new_text ?? "");
       if (!oldText) return err("old_text must not be empty");
@@ -212,8 +231,8 @@ export async function executeTool(
       return r.approved ? { content: "edit applied and saved" } : err("user rejected this edit" + (r.error ? `: ${r.error}` : ""));
     }
     case "write_file": {
-      const abs = resolveToolPath(String(a.path ?? ""), ctx.root, ctx.openPaths);
-      if (!abs) return err("path is outside the project or no open file matches");
+      const abs = resolveToolPath(String(a.path ?? ""), ctx.root, ctx.openPaths, ctx.activePath);
+      if (!abs) return err(outsideMsg(ctx));
       const content = String(a.content ?? "");
       let existing = "";
       let isNewFile = true;
