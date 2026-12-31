@@ -32,10 +32,20 @@ function normalizePath(p: string): string {
   return "/" + out.join("/");
 }
 
+/** Windows-style path: UNC (either slash style) or a drive letter. */
+function isWindowsStyle(p: string): boolean {
+  return p.startsWith("\\") || p.startsWith("//") || /^[A-Za-z]:[\\/]/.test(p);
+}
+
+/** Absolute-shaped input: POSIX root, UNC (either slash style), or a Windows drive letter. */
+function isAbsoluteInput(p: string): boolean {
+  return p.startsWith("/") || p.startsWith("\\") || /^[A-Za-z]:[\\/]/.test(p);
+}
+
 export function sameOrUnder(path: string, root: string): boolean {
   const p = normalizePath(path);
   const r = normalizePath(root);
-  const fold = /^[A-Za-z]:/.test(r); // windows drive-letter root: case-insensitive compare
+  const fold = isWindowsStyle(root); // windows-style root: case-insensitive compare
   const a = fold ? p.toLowerCase() : p;
   const b = fold ? r.toLowerCase() : r;
   return a === b || a.startsWith(b + "/");
@@ -50,9 +60,27 @@ export function resolveToolPath(
   if (typeof input !== "string" || !input.trim()) return null;
   const p = input.trim();
   if (root) {
-    const abs = p.startsWith("/") || /^[A-Za-z]:[\\/]/.test(p) ? p : root.replace(/\/+$/, "") + "/" + p;
-    if (sameOrUnder(abs, root)) return normalizePath(abs);
-    if (activePath && normalizePath(abs) === normalizePath(activePath)) return normalizePath(abs);
+    const rootNative = root.replace(/[\\/]+$/, "");
+    const windowsRoot = isWindowsStyle(root);
+    const fold = (s: string) => (windowsRoot ? s.toLowerCase() : s);
+    const nRoot = normalizePath(root);
+    // Comparison candidates in slash-folded space: the input as given, and
+    // (for relative input) joined onto the root. Relative input that already
+    // carries the root path must not be joined a second time, so `alone` is
+    // checked first. Never return the synthetic form: emit the root verbatim
+    // plus the suffix in the root's own separator style.
+    const alone = normalizePath(p);
+    const abs = isAbsoluteInput(p) ? alone : normalizePath(rootNative + "/" + p);
+    for (const n of isAbsoluteInput(p) ? [alone] : [alone, abs]) {
+      const a = fold(n);
+      const b = fold(nRoot);
+      if (a === b || a.startsWith(b + "/")) {
+        const suffix = a === b ? "" : n.slice(nRoot.length).replace(/^\//, "");
+        const sep = windowsRoot ? "\\" : "/";
+        return suffix ? rootNative + sep + suffix.split("/").join(sep) : rootNative;
+      }
+    }
+    if (activePath && fold(abs) === fold(normalizePath(activePath))) return activePath;
     return null;
   }
   const hit = openPaths.find((op) => op === p || normalizePath(op).endsWith(normalizePath(p)));
@@ -104,6 +132,9 @@ export async function detectTypst(openPaths: string[], root: string | null, list
 
 // ---------- tool definitions ----------
 
+const PATH_DESC =
+  "File path: project-relative, absolute under the project root (UNC and drive-letter forms accepted), or the currently active file";
+
 export function toolDefs(typstActive: boolean): ToolDef[] {
   const defs: ToolDef[] = [
     {
@@ -115,10 +146,10 @@ export function toolDefs(typstActive: boolean): ToolDef[] {
     {
       name: "read_file",
       description:
-        "Read a file's full text. path is relative to the project root, an open file's path when no folder is open, or the currently active file (which may lie outside the project). Files larger than 120 KB are rejected - use edit_file with unique snippets instead.",
+        "Read a file's full text. path may be project-relative or an absolute path under the project root (UNC and drive-letter forms accepted); the currently active file is reachable even when it lies outside the project; with no folder open, use an open file's path. Files larger than 120 KB are rejected - use edit_file with unique snippets instead.",
       parameters: {
         type: "object",
-        properties: { path: { type: "string", description: "File path" } },
+        properties: { path: { type: "string", description: PATH_DESC } },
         required: ["path"],
         additionalProperties: false,
       },
@@ -130,7 +161,7 @@ export function toolDefs(typstActive: boolean): ToolDef[] {
       parameters: {
         type: "object",
         properties: {
-          path: { type: "string", description: "File path" },
+          path: { type: "string", description: PATH_DESC },
           old_text: { type: "string", description: "Exact existing text to replace" },
           new_text: { type: "string", description: "Replacement text" },
         },
@@ -145,7 +176,7 @@ export function toolDefs(typstActive: boolean): ToolDef[] {
       parameters: {
         type: "object",
         properties: {
-          path: { type: "string", description: "File path" },
+          path: { type: "string", description: PATH_DESC },
           content: { type: "string", description: "Complete new file content" },
         },
         required: ["path", "content"],

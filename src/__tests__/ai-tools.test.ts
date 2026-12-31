@@ -43,6 +43,94 @@ describe("resolveToolPath", () => {
   });
 });
 
+describe("resolveToolPath on a UNC root (Windows)", () => {
+  const root = "\\\\192.168.178.205\\nextcloud\\users\\ruben\\05_projects\\lr-rp";
+  const active = "C:\\Users\\ruben\\Downloads\\test.md";
+
+  it("joins forward-slash relative paths with backslashes", () => {
+    expect(resolveToolPath("config/config-general.typ", root, [], null)).toBe(
+      "\\\\192.168.178.205\\nextcloud\\users\\ruben\\05_projects\\lr-rp\\config\\config-general.typ",
+    );
+  });
+  it("joins backslash relative paths", () => {
+    expect(resolveToolPath("config\\config-general.typ", root, [], null)).toBe(
+      "\\\\192.168.178.205\\nextcloud\\users\\ruben\\05_projects\\lr-rp\\config\\config-general.typ",
+    );
+  });
+  it("resolves deep relative paths", () => {
+    expect(resolveToolPath("deliverables/literature-review/refs/literature-review.bib", root, [], null)).toBe(
+      "\\\\192.168.178.205\\nextcloud\\users\\ruben\\05_projects\\lr-rp\\deliverables\\literature-review\\refs\\literature-review.bib",
+    );
+  });
+  it("resolves root-level relative file names", () => {
+    expect(resolveToolPath("tmp-klad-probe.txt", root, [], null)).toBe(
+      "\\\\192.168.178.205\\nextcloud\\users\\ruben\\05_projects\\lr-rp\\tmp-klad-probe.txt",
+    );
+  });
+  it("accepts the byte-identical UNC path that list_files returns", () => {
+    const p = "\\\\192.168.178.205\\nextcloud\\users\\ruben\\05_projects\\lr-rp\\config\\config-general.typ";
+    expect(resolveToolPath(p, root, [], null)).toBe(p);
+  });
+  it("reconstructs a native path from a forward-slash UNC form", () => {
+    expect(
+      resolveToolPath("/192.168.178.205/nextcloud/users/ruben/05_projects/lr-rp/config/config-general.typ", root, [], null),
+    ).toBe("\\\\192.168.178.205\\nextcloud\\users\\ruben\\05_projects\\lr-rp\\config\\config-general.typ");
+  });
+  it("reconstructs a native path from a single-backslash UNC form", () => {
+    expect(
+      resolveToolPath("\\192.168.178.205\\nextcloud\\users\\ruben\\05_projects\\lr-rp\\config\\config-general.typ", root, [], null),
+    ).toBe("\\\\192.168.178.205\\nextcloud\\users\\ruben\\05_projects\\lr-rp\\config\\config-general.typ");
+  });
+  it("resolves the active outside-root file to the tab's stored path", () => {
+    expect(resolveToolPath("C:\\Users\\ruben\\Downloads\\test.md", root, [], active)).toBe(active);
+  });
+  it("resolves an escaped-backslash form of the active file", () => {
+    expect(resolveToolPath("C:\\\\Users\\\\ruben\\\\Downloads\\\\test.md", root, [], active)).toBe(active);
+  });
+  it("rejects the active file's path once it is no longer active", () => {
+    expect(resolveToolPath("C:\\Users\\ruben\\Downloads\\test.md", root, [], null)).toBeNull();
+  });
+  it("treats C:\\ and C:/ forms identically", () => {
+    expect(resolveToolPath("C:/Users/ruben/Downloads/test.md", root, [], active)).toBe(active);
+    expect(resolveToolPath("C:\\Users\\ruben\\Downloads\\test.md", root, [], null)).toBeNull();
+    expect(resolveToolPath("C:/Users/ruben/Downloads/test.md", root, [], null)).toBeNull();
+  });
+  it("treats a plain word as a project-relative file name (no sentinel)", () => {
+    expect(resolveToolPath("active", root, [], null)).toBe(
+      "\\\\192.168.178.205\\nextcloud\\users\\ruben\\05_projects\\lr-rp\\active",
+    );
+  });
+  it("rejects .. escapes and unrelated absolute paths", () => {
+    expect(resolveToolPath("../outside.txt", root, [], null)).toBeNull();
+    expect(resolveToolPath("\\\\other\\share\\x.typ", root, [], null)).toBeNull();
+  });
+  it("folds case under a Windows-style root but preserves input case in the result", () => {
+    expect(resolveToolPath("CONFIG/CONFIG-GENERAL.TYP", root, [], null)).toBe(
+      "\\\\192.168.178.205\\nextcloud\\users\\ruben\\05_projects\\lr-rp\\CONFIG\\CONFIG-GENERAL.TYP",
+    );
+  });
+  it("returns the root itself when asked for it", () => {
+    expect(resolveToolPath(root, root, [], null)).toBe(root);
+  });
+});
+
+describe("resolveToolPath on a drive-letter root (Windows)", () => {
+  it("joins with backslashes", () => {
+    expect(resolveToolPath("notes/a.md", "N:\\05_projects\\lr-rp", [], null)).toBe("N:\\05_projects\\lr-rp\\notes\\a.md");
+  });
+  it("accepts drive-absolute input case-insensitively", () => {
+    expect(resolveToolPath("n:/05_projects/lr-rp/notes/a.md", "N:\\05_projects\\lr-rp", [], null)).toBe(
+      "N:\\05_projects\\lr-rp\\notes\\a.md",
+    );
+  });
+});
+
+describe("resolveToolPath on a POSIX root stays POSIX", () => {
+  it("keeps forward-slash joins and exact case (case-insensitivity is Windows-only)", () => {
+    expect(resolveToolPath("SRC/MAIN.TS", "/home/u/proj", [], null)).toBe("/home/u/proj/SRC/MAIN.TS");
+  });
+});
+
 describe("listProjectFiles", () => {
   it("walks recursively, skips dot-entries/node_modules/target, sorts, truncates at 400", async () => {
     const tree: Record<string, { name: string; path: string; isDir: boolean }[]> = {
