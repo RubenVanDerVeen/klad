@@ -39,7 +39,7 @@ function isWindowsStyle(p: string): boolean {
 
 /** Absolute-shaped input: POSIX root, UNC (either slash style), or a Windows drive letter. */
 function isAbsoluteInput(p: string): boolean {
-  return p.startsWith("/") || p.startsWith("\\") || /^[A-Za-z]:[\\/]/.test(p);
+  return p.startsWith("/") || isWindowsStyle(p);
 }
 
 export function sameOrUnder(path: string, root: string): boolean {
