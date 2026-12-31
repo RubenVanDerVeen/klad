@@ -191,8 +191,10 @@ Requires git on your PATH.
 
 ## AI assistant
 
-Klad has a built-in AI assistant panel (View → AI Assistant). The agent can list and read
-project files, propose edits, and compile Typst to check its work. Provider settings live in
+Klad has a built-in AI assistant panel (View → AI Assistant). The panel is a bottom
+drawer under the editor and preview panes: drag the handle above it to change its
+height, and toggle it from the View menu. The agent can list and read project files,
+propose edits, and compile Typst to check its work. Provider settings live in
 Format → AI Settings…, or in the Settings button in the assistant panel header.
 
 - **Providers:** OpenAI-compatible endpoints (OpenRouter, Ollama, LM Studio, MiniMax,
@@ -210,9 +212,11 @@ Format → AI Settings…, or in the Settings button in the assistant panel head
 - **Typst projects:** when the open folder contains `.typ` files (or a Typst tab is open),
   a built-in Typst skill is added to the assistant's context and a `compile_typst` tool
   lets it verify its own edits.
+- **File access:** with a folder open, the agent reaches the project files plus the file
+  you are currently editing, even when that file lies outside the folder (the assistant is
+  told which file is active). Without a folder, the files open in tabs remain accessible.
 - **Privacy:** the API key is stored in Klad's local settings (localStorage, plaintext,
-  same as all Klad settings). Requests go only to the endpoint you configure. The agent
-  can only access files under the open folder (or open tabs).
+  same as all Klad settings). Requests go only to the endpoint you configure.
 
 ## Development
 
