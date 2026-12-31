@@ -6,7 +6,7 @@ import { showEditApproval } from "../ai/approval";
 vi.mock("../ai/approval", () => ({ showEditApproval: vi.fn(async () => true) }));
 
 const deps = {
-  applyEdit: vi.fn(async () => true),
+  applyEdit: vi.fn(async () => null),
   compileProject: vi.fn(async () => ({ errors: [], pages: 2 })),
 };
 
@@ -20,7 +20,7 @@ describe("createToolRuntime", () => {
 
   it("does not apply the edit when the approval is rejected", async () => {
     vi.mocked(showEditApproval).mockResolvedValueOnce(false);
-    const applyEdit = vi.fn(async () => true);
+    const applyEdit = vi.fn(async () => null);
     const rt = createToolRuntime({ ...deps, applyEdit });
     await expect(
       rt.requestEdit({ path: "/w/a.md", oldText: "x", newText: "y", isNewFile: false }),
@@ -33,6 +33,12 @@ describe("createToolRuntime", () => {
     const r = await rt.requestEdit({ path: "/w/a.md", oldText: "x", newText: "y", isNewFile: false });
     expect(r.approved).toBe(false);
     expect(r.error).toContain("boom");
+  });
+
+  it("requestEdit reports the applyEdit failure reason", async () => {
+    const rt = createToolRuntime({ ...deps, applyEdit: vi.fn(async () => "could not save the file: os error 3") });
+    const r = await rt.requestEdit({ path: "/w/a.md", oldText: "x", newText: "y", isNewFile: false });
+    expect(r).toEqual({ approved: false, error: "could not save the file: os error 3" });
   });
 
   it("delegates compilation", async () => {

@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- AI file tools now work on Windows UNC and drive-letter project roots:
+  `read_file`/`edit_file`/`write_file` pass OS-native paths to the backend instead
+  of synthetic POSIX paths (previously every read failed with os error 3/123),
+  and the absolute paths returned by `list_files` are accepted as-is.
+- `write_file`/`edit_file` no longer report success when the underlying save
+  fails: the save error is returned to the assistant and the file stays open as
+  a dirty tab.
+
 ## [0.19.0] - 2026-12-31
 
 ### Added

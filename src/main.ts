@@ -524,12 +524,12 @@ async function doOpen(): Promise<void> {
   if (typeof path === "string") await openPath(path);
 }
 
-async function doSave(): Promise<void> {
+async function doSave(): Promise<string | null> {
   const t = activeTab();
-  if (!t) return; // no note open (welcome state)
+  if (!t) return "no file is open"; // no note open (welcome state)
   if (!t.meta.path) {
     await doSaveAs();
-    return;
+    return null; // Save As is a manual-only flow; AI edits always carry a path
   }
   try {
     await saveFile(t.meta.path, getText(t.view), t.meta.encoding, t.meta.eol);
@@ -537,8 +537,10 @@ async function doSave(): Promise<void> {
     void refreshTitle();
     paintTabBar();
     scheduleSessionSave();
+    return null;
   } catch (e) {
     showError(`Could not save file:\n${e}`);
+    return `could not save the file: ${e instanceof Error ? e.message : String(e)}`;
   }
 }
 
@@ -564,7 +566,7 @@ async function doSaveAs(): Promise<void> {
   }
 }
 
-async function applyFileEdit(edit: { path: string; oldText: string; newText: string; isNewFile: boolean }): Promise<boolean> {
+async function applyFileEdit(edit: { path: string; oldText: string; newText: string; isNewFile: boolean }): Promise<string | null> {
   if (edit.isNewFile) {
     // RuntimeTab (not TabState): the tab's EditorView lives here.
     const rt = runtime.find((t) => t.meta.path === edit.path);
@@ -575,18 +577,16 @@ async function applyFileEdit(edit: { path: string; oldText: string; newText: str
       // createTab applies initialText via setText (main.ts:234-273)
       appendAndActivate(createTab(edit.newText, { path: edit.path, encoding: "UTF-8", eol: "LF", dirty: true }));
     }
-    await doSave(); // saves the active tab; encoding/EOL come from the tab meta
-    return true;
+    return await doSave(); // null = saved, string = why not; the tab stays dirty on failure
   }
   const tab = await openPath(edit.path); // opens or focuses the tab (main.ts:495-516)
-  if (!tab) return false;
+  if (!tab) return "could not open the file (an error was shown)";
   const cur = getText(tab.view);
   const i = cur.indexOf(edit.oldText);
-  if (i === -1) return false; // file drifted since validation
+  if (i === -1) return "file changed on disk: old_text no longer present"; // file drifted since validation
   const next = cur.slice(0, i) + edit.newText + cur.slice(i + edit.oldText.length);
   setText(tab.view, next); // programmatic annotation keeps this undo-able
-  await doSave(); // save immediately so compile_typst reflects the edit
-  return true;
+  return await doSave(); // save immediately so compile_typst reflects the edit
 }
 
 /**

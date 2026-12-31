@@ -240,6 +240,27 @@ describe("executeTool", () => {
     expect(rt.requestEdit).toHaveBeenCalledWith({ path: "/w/new.md", oldText: "", newText: "hi", isNewFile: true });
   });
 
+  it("write_file reports an error result when the apply/save fails, without claiming rejection", async () => {
+    const rt = fakeRuntime({
+      readFile: vi.fn(async () => { throw new Error("no such file"); }),
+      requestEdit: vi.fn(async () => ({ approved: false, error: "could not save the file: os error 3" })),
+    });
+    const r = await executeTool("write_file", { path: "new.md", content: "hi" }, rt, { root: "/w", openPaths: [] }, false);
+    expect(r.isError).toBe(true);
+    expect(r.content).toContain("os error 3");
+    expect(r.content).not.toContain("rejected");
+  });
+
+  it("edit_file keeps reporting plain user rejection as rejection", async () => {
+    const rt = fakeRuntime({
+      readFile: vi.fn(async () => ({ text: "a\nb\n", encoding: "UTF-8", eol: "LF" })),
+      requestEdit: vi.fn(async () => ({ approved: false })),
+    });
+    const rej = await executeTool("edit_file", { path: "x", old_text: "b", new_text: "B" }, rt, { root: "/w", openPaths: [] }, false);
+    expect(rej.isError).toBe(true);
+    expect(rej.content).toContain("rejected");
+  });
+
   it("compile_typst returns formatted errors, and is refused when not typst-active", async () => {
     const rt = fakeRuntime({
       compileTypstProject: vi.fn(async () => ({ errors: [{ message: "unknown variable: x", line: 3, file: "main.typ" }], pages: 0 })),

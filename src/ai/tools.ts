@@ -259,7 +259,9 @@ export async function executeTool(
         return err("old_text is not unique in the file; include more surrounding lines");
       }
       const r = await runtime.requestEdit({ path: abs, oldText, newText, isNewFile: false });
-      return r.approved ? { content: "edit applied and saved" } : err("user rejected this edit" + (r.error ? `: ${r.error}` : ""));
+      return r.approved
+        ? { content: "edit applied and saved" }
+        : err(r.error ? `edit not applied: ${r.error}` : "user rejected this edit");
     }
     case "write_file": {
       const abs = resolveToolPath(String(a.path ?? ""), ctx.root, ctx.openPaths, ctx.activePath);
@@ -274,7 +276,9 @@ export async function executeTool(
         isNewFile = true; // treat read failure as a new file
       }
       const r = await runtime.requestEdit({ path: abs, oldText: existing, newText: content, isNewFile });
-      return r.approved ? { content: isNewFile ? "file created" : "file written" } : err("user rejected this write" + (r.error ? `: ${r.error}` : ""));
+      return r.approved
+        ? { content: isNewFile ? "file created" : "file written" }
+        : err(r.error ? `file not written: ${r.error}` : "user rejected this write");
     }
     case "compile_typst": {
       if (!typstActive) return err("compile_typst is not available (not a Typst project)");

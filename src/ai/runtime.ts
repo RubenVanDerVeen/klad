@@ -3,7 +3,7 @@ import { showEditApproval } from "./approval";
 import type { ToolRuntime } from "./types";
 
 export interface RuntimeDeps {
-  applyEdit(edit: { path: string; oldText: string; newText: string; isNewFile: boolean }): Promise<boolean>;
+  applyEdit(edit: { path: string; oldText: string; newText: string; isNewFile: boolean }): Promise<string | null>;
   compileProject(): Promise<{ errors: { message: string; line?: number | null; file?: string | null }[]; pages: number }>;
 }
 
@@ -16,8 +16,8 @@ export function createToolRuntime(deps: RuntimeDeps): ToolRuntime {
       const approved = await showEditApproval(edit);
       if (!approved) return { approved: false };
       try {
-        const applied = await deps.applyEdit(edit);
-        return applied ? { approved: true } : { approved: false, error: "failed to apply the edit (file changed on disk?)" };
+        const failure = await deps.applyEdit(edit); // null = applied and saved
+        return failure === null ? { approved: true } : { approved: false, error: failure };
       } catch (e) {
         return { approved: false, error: e instanceof Error ? e.message : String(e) };
       }
