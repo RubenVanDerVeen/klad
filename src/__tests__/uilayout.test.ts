@@ -4,9 +4,9 @@ import {
   DEFAULT_UI_LAYOUT,
   SIDEBAR_MAX,
   SIDEBAR_MIN,
-  ASSISTANT_MAX,
-  ASSISTANT_MIN,
-  assistantBounds,
+  ASSISTANT_H_MAX,
+  ASSISTANT_H_MIN,
+  assistantHeightBounds,
   clampPaneWidth,
   parseUiLayout,
   previewBounds,
@@ -64,7 +64,7 @@ describe("parseUiLayout", () => {
     const good: UiLayout = {
       sidebarWidth: 300,
       previewWidth: 420,
-      assistantWidth: 320,
+      assistantHeight: 240,
       sidebarHidden: true,
     };
     expect(parseUiLayout(good)).toEqual(good);
@@ -76,8 +76,8 @@ describe("localStorage round-trip", () => {
   afterEach(() => localStorage.clear());
 
   it("saves and loads", () => {
-    saveUiLayout({ sidebarWidth: 260, previewWidth: 400, assistantWidth: 320, sidebarHidden: true });
-    expect(loadUiLayout()).toEqual({ sidebarWidth: 260, previewWidth: 400, assistantWidth: 320, sidebarHidden: true });
+    saveUiLayout({ sidebarWidth: 260, previewWidth: 400, assistantHeight: 320, sidebarHidden: true });
+    expect(loadUiLayout()).toEqual({ sidebarWidth: 260, previewWidth: 400, assistantHeight: 320, sidebarHidden: true });
   });
   it("load with corrupt data falls back to defaults", () => {
     localStorage.setItem("klad-ui", "{{{");
@@ -87,22 +87,22 @@ describe("localStorage round-trip", () => {
 
 describe("applyUiLayout / getUiLayout", () => {
   beforeEach(() => {
-    document.body.innerHTML = `<main id="content"><aside id="sidebar"></aside><div id="sidebar-handle"></div><div id="editor"></div><div id="preview-handle"></div><div id="preview"></div></main>`;
+    document.body.innerHTML = `<main id="content"><aside id="sidebar"></aside><div id="sidebar-handle"></div><div id="main-col"><div id="panes-row"><div id="editor"></div><div id="preview-handle"></div><div id="preview"></div></div><div class="pane-handle row" id="assistant-handle"></div><section id="assistant"></section></div></main>`;
   });
 
   it("flips sidebar hidden attribute and records state", () => {
-    applyUiLayout({ sidebarWidth: 300, previewWidth: 400, assistantWidth: 320, sidebarHidden: true });
+    applyUiLayout({ sidebarWidth: 300, previewWidth: 400, assistantHeight: 320, sidebarHidden: true });
     expect(document.getElementById("sidebar")!.hasAttribute("hidden")).toBe(true);
-    expect(getUiLayout()).toEqual({ sidebarWidth: 300, previewWidth: 400, assistantWidth: 320, sidebarHidden: true });
+    expect(getUiLayout()).toEqual({ sidebarWidth: 300, previewWidth: 400, assistantHeight: 320, sidebarHidden: true });
 
-    applyUiLayout({ sidebarWidth: 300, previewWidth: 400, assistantWidth: 320, sidebarHidden: false });
+    applyUiLayout({ sidebarWidth: 300, previewWidth: 400, assistantHeight: 320, sidebarHidden: false });
     expect(document.getElementById("sidebar")!.hasAttribute("hidden")).toBe(false);
   });
 
   it("writes width custom properties on #content", () => {
     const content = document.getElementById("content")!;
     const spy = vi.spyOn(content.style, "setProperty");
-    applyUiLayout({ sidebarWidth: 260, previewWidth: 410, assistantWidth: 320, sidebarHidden: false });
+    applyUiLayout({ sidebarWidth: 260, previewWidth: 410, assistantHeight: 320, sidebarHidden: false });
     expect(spy).toHaveBeenCalledWith("--sidebar-w", "260px");
     expect(spy).toHaveBeenCalledWith("--preview-w", "410px");
   });
@@ -116,7 +116,7 @@ describe("applyUiLayout / getUiLayout", () => {
 describe("initPanelSplitters", () => {
   beforeEach(() => {
     localStorage.clear();
-    document.body.innerHTML = `<main id="content" style="width:1000px;position:relative;"><aside id="sidebar"></aside><div id="sidebar-handle"></div><div id="editor"></div><div id="preview-handle"></div><div id="preview"></div></main>`;
+    document.body.innerHTML = `<main id="content" style="width:1000px;position:relative;"><aside id="sidebar"></aside><div id="sidebar-handle"></div><div id="main-col"><div id="panes-row"><div id="editor"></div><div id="preview-handle"></div><div id="preview"></div></div><div class="pane-handle row" id="assistant-handle"></div><section id="assistant"></section></div></main>`;
   });
   afterEach(() => localStorage.clear());
 
@@ -126,7 +126,7 @@ describe("initPanelSplitters", () => {
   });
 
   it("dblclick on sidebar handle resets width to default and saves", () => {
-    applyUiLayout({ sidebarWidth: 400, previewWidth: 400, assistantWidth: 320, sidebarHidden: false });
+    applyUiLayout({ sidebarWidth: 400, previewWidth: 400, assistantHeight: 320, sidebarHidden: false });
     initPanelSplitters();
     document.getElementById("sidebar-handle")!.dispatchEvent(new Event("dblclick"));
     expect(getUiLayout().sidebarWidth).toBe(DEFAULT_UI_LAYOUT.sidebarWidth);
@@ -139,7 +139,7 @@ describe("initPanelSplitters", () => {
     vi.spyOn(content, "getBoundingClientRect").mockReturnValue(
       { left: 100, right: 1100, width: 1000, top: 0, height: 0, x: 100, y: 0, bottom: 0, toJSON: () => ({}) } as DOMRect,
     );
-    applyUiLayout({ sidebarWidth: 220, previewWidth: 380, assistantWidth: 320, sidebarHidden: false });
+    applyUiLayout({ sidebarWidth: 220, previewWidth: 380, assistantHeight: 320, sidebarHidden: false });
     initPanelSplitters();
     const handle = document.getElementById("sidebar-handle")!;
     handle.setPointerCapture = () => {};
@@ -154,30 +154,63 @@ describe("initPanelSplitters", () => {
   });
 });
 
-describe("assistant pane layout", () => {
+describe("assistant bottom drawer layout", () => {
   beforeEach(() => {
     localStorage.clear();
-    document.body.innerHTML = `<main id="content"><aside id="sidebar"></aside><div id="sidebar-handle"></div><div id="editor"></div><div id="assistant-handle"></div><section id="assistant"></section><div id="preview-handle"></div><div id="preview"></div></main>`;
+    document.body.innerHTML = `<main id="content"><aside id="sidebar"></aside><div id="sidebar-handle"></div><div id="main-col"><div id="panes-row"><div id="editor"></div><div id="preview-handle"></div><div id="preview"></div></div><div class="pane-handle row" id="assistant-handle"></div><section id="assistant"></section></div></main>`;
   });
+  afterEach(() => localStorage.clear());
 
-  it("parseUiLayout defaults assistantWidth when absent (old layout data)", () => {
+  it("parseUiLayout defaults assistantHeight when absent (old layout data)", () => {
     const l = parseUiLayout({ sidebarWidth: 300, previewWidth: 400, sidebarHidden: true });
-    expect(l.assistantWidth).toBe(DEFAULT_UI_LAYOUT.assistantWidth);
+    expect(l.assistantHeight).toBe(DEFAULT_UI_LAYOUT.assistantHeight);
   });
 
-  it("clamps assistantWidth into bounds", () => {
-    expect(parseUiLayout({ assistantWidth: 9999 }).assistantWidth).toBe(ASSISTANT_MAX);
-    expect(parseUiLayout({ assistantWidth: 10 }).assistantWidth).toBe(ASSISTANT_MIN);
+  it("old assistantWidth values are ignored, not migrated", () => {
+    const l = parseUiLayout({ assistantWidth: 320 });
+    expect(l.assistantHeight).toBe(DEFAULT_UI_LAYOUT.assistantHeight);
+    expect("assistantWidth" in l).toBe(false);
   });
 
-  it("applyUiLayout sets --assistant-w on #content", () => {
-    applyUiLayout({ ...DEFAULT_UI_LAYOUT, assistantWidth: 340 });
-    expect(document.getElementById("content")!.style.getPropertyValue("--assistant-w")).toBe("340px");
+  it("clamps assistantHeight into bounds", () => {
+    expect(parseUiLayout({ assistantHeight: 99999 }).assistantHeight).toBe(ASSISTANT_H_MAX);
+    expect(parseUiLayout({ assistantHeight: 10 }).assistantHeight).toBe(ASSISTANT_H_MIN);
   });
 
-  it("assistantBounds subtracts sidebar and visible preview", () => {
-    expect(assistantBounds(1200, 220, false, 380, false)).toEqual({ min: 220, max: 360 });
-    expect(assistantBounds(1200, 220, false, 380, true)).toEqual({ min: 220, max: 740 });
-    expect(assistantBounds(1200, 220, true, 380, true)).toEqual({ min: 220, max: 960 });
+  it("applyUiLayout sets --assistant-h on #content", () => {
+    applyUiLayout({ ...DEFAULT_UI_LAYOUT, assistantHeight: 340 });
+    expect(document.getElementById("content")!.style.getPropertyValue("--assistant-h")).toBe("340px");
+  });
+
+  it("assistantHeightBounds leaves 240px for the editor row", () => {
+    expect(assistantHeightBounds(800)).toEqual({ min: 120, max: 560 });
+    expect(assistantHeightBounds(200)).toEqual({ min: 120, max: 120 });
+  });
+
+  it("assistant handle drag resizes the drawer height within clamps and saves", () => {
+    const content = document.getElementById("content")!;
+    vi.spyOn(content, "getBoundingClientRect").mockReturnValue(
+      { left: 0, right: 1000, width: 1000, top: 0, bottom: 800, height: 800, x: 0, y: 0, toJSON: () => ({}) } as DOMRect,
+    );
+    applyUiLayout({ ...DEFAULT_UI_LAYOUT, assistantHeight: 240 });
+    initPanelSplitters();
+    const handle = document.getElementById("assistant-handle")!;
+    handle.setPointerCapture = () => {};
+    // jsdom has no PointerEvent constructor; listeners only read clientY, so MouseEvent works
+    handle.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, clientY: 650 }));
+    handle.dispatchEvent(new MouseEvent("pointermove", { bubbles: true, clientY: 650 }));
+    expect(getUiLayout().assistantHeight).toBe(150); // 800 - 650
+    handle.dispatchEvent(new MouseEvent("pointermove", { bubbles: true, clientY: 0 }));
+    expect(getUiLayout().assistantHeight).toBe(560); // clamped: 800 - 240 editor row
+    handle.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+    expect(JSON.parse(localStorage.getItem("klad-ui")!).assistantHeight).toBe(560);
+  });
+
+  it("dblclick on the assistant handle resets height to default and saves", () => {
+    applyUiLayout({ ...DEFAULT_UI_LAYOUT, assistantHeight: 400 });
+    initPanelSplitters();
+    document.getElementById("assistant-handle")!.dispatchEvent(new Event("dblclick"));
+    expect(getUiLayout().assistantHeight).toBe(DEFAULT_UI_LAYOUT.assistantHeight);
+    expect(localStorage.getItem("klad-ui")).not.toBeNull();
   });
 });
