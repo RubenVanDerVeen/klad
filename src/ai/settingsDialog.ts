@@ -14,6 +14,9 @@ export function openAiSettingsDialog(settings: Settings): void {
   const anKey = document.getElementById("aiAnthropicKey") as HTMLInputElement;
   const save = document.getElementById("aiDialogSave") as HTMLButtonElement;
   const cancel = document.getElementById("aiDialogCancel") as HTMLButtonElement;
+  const guide = document.getElementById("aiSetupGuide") as HTMLButtonElement;
+  const setupDlg = document.getElementById("aiSetupDialog") as HTMLDialogElement;
+  const setupClose = document.getElementById("aiSetupClose") as HTMLButtonElement;
 
   const showFields = () => {
     const isAnthropic = provider.value === "anthropic";
@@ -39,5 +42,7 @@ export function openAiSettingsDialog(settings: Settings): void {
     dlg.close();
   };
   cancel.onclick = () => dlg.close();
+  guide.onclick = () => setupDlg.showModal();
+  setupClose.onclick = () => setupDlg.close();
   dlg.showModal();
 }

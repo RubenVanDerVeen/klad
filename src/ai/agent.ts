@@ -33,8 +33,8 @@ function httpErrorMessage(status: number, body: string): string {
 
 function networkErrorMessage(e: unknown): string {
   const why = e instanceof Error ? e.message : String(e);
-  return `request failed (${why}). Note: api.openai.com blocks direct calls from desktop apps - ` +
-    `use an endpoint that allows browser requests (OpenRouter, Ollama with OLLAMA_ORIGINS, LM Studio with CORS enabled), or the Anthropic provider.`;
+  return `request failed (${why}). Note: the endpoint must allow browser (CORS) requests - ` +
+    `if one provider protocol fails, try the other. See the setup guide in AI settings for tested endpoints.`;
 }
 
 /** History window sent to the provider: last MAX_MESSAGES_SENT, trimmed to a protocol-safe start. */

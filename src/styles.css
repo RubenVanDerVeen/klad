@@ -901,6 +901,24 @@ dialog input::placeholder {
   max-width: 34em;
 }
 
+/* ---- AI setup guide dialog ---- */
+#aiSetupDialog h4 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 14px 0 4px;
+}
+#aiSetupDialog ul {
+  margin: 4px 0 8px;
+  padding-left: 20px;
+}
+#aiSetupDialog li {
+  margin: 2px 0;
+}
+#aiSetupDialog code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.9em;
+}
+
 /* ---- AI edit approval dialog ---- */
 #aiEditDialog {
   max-width: 60em;

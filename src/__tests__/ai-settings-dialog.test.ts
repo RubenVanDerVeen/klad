@@ -8,8 +8,10 @@ const markup = `
   <select id="aiProviderSel"><option value="openai"></option><option value="anthropic"></option></select>
   <div id="aiOpenaiFields"><input id="aiOpenaiBaseUrl" /><input id="aiOpenaiModel" /><input id="aiOpenaiKey" /></div>
   <div id="aiAnthropicFields" hidden><input id="aiAnthropicBaseUrl" /><input id="aiAnthropicModel" /><input id="aiAnthropicKey" /></div>
+  <button id="aiSetupGuide"></button>
   <button id="aiDialogCancel"></button><button id="aiDialogSave" class="btn primary"></button>
-</dialog>`;
+</dialog>
+<dialog id="aiSetupDialog"><button id="aiSetupClose"></button></dialog>`;
 
 function el(id: string): HTMLElement {
   return document.getElementById(id)!;
@@ -26,6 +28,9 @@ describe("openAiSettingsDialog", () => {
     // Assign rather than spy: jsdom's <dialog> has neither showModal nor close.
     dlg.showModal = vi.fn();
     dlg.close = vi.fn();
+    const setup = document.getElementById("aiSetupDialog") as HTMLDialogElement & { showModal: () => void; close: () => void };
+    setup.showModal = vi.fn();
+    setup.close = vi.fn();
     localStorage.clear();
   });
 
@@ -73,5 +78,14 @@ describe("openAiSettingsDialog", () => {
     (el("aiProviderSel") as HTMLSelectElement).onchange?.(new Event("change"));
     expect(el("aiAnthropicFields").hidden).toBe(false);
     expect(el("aiOpenaiFields").hidden).toBe(true);
+  });
+
+  it("setup guide button opens the guide dialog and Close dismisses it", () => {
+    openAiSettingsDialog(settings());
+    click("aiSetupGuide");
+    const setup = document.getElementById("aiSetupDialog") as HTMLDialogElement & { showModal: ReturnType<typeof vi.fn>; close: ReturnType<typeof vi.fn> };
+    expect(setup.showModal).toHaveBeenCalled();
+    click("aiSetupClose");
+    expect(setup.close).toHaveBeenCalled();
   });
 });

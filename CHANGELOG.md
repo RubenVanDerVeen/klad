@@ -15,9 +15,13 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - OpenAI-compatible and Anthropic provider support with configurable base URL, model,
   and API key (AI settings dialog).
 - Built-in Typst skill automatically injected when the project is a Typst project.
+- In-app AI setup guide dialog (Setup guide button in AI settings) listing tested
+  provider endpoints and CORS troubleshooting.
 
 ### Changed
 
+- Provider-neutral network error hint in the AI assistant: if one provider protocol
+  fails, try the other.
 - The Typst preview zooms smoothly and without lag: the pages are scaled with
   a compositor transform instead of a per-page CSS `zoom`, so a zoom tick no
   longer re-lays out every rendered page. Ctrl+wheel is throttled to one step

@@ -195,11 +195,15 @@ Klad has a built-in AI assistant panel (View → AI Assistant). The agent can li
 project files, propose edits, and compile Typst to check its work. Provider settings live in
 Format → AI Settings…, or in the Settings button in the assistant panel header.
 
-- **Providers:** OpenAI-compatible endpoints (OpenRouter, Ollama, LM Studio, ...) and
-  Anthropic. Configure base URL, model, and API key under AI settings.
-- **CORS note:** api.openai.com blocks direct calls from desktop apps. Use OpenRouter,
-  Ollama (set `OLLAMA_ORIGINS` to allow Klad's origin), or LM Studio (enable CORS) for the
-  OpenAI-compatible protocol. Anthropic works directly.
+- **Providers:** OpenAI-compatible endpoints (OpenRouter, Ollama, LM Studio, MiniMax,
+  ...) and Anthropic. Configure base URL, model, and API key under AI settings; the
+  in-app setup guide (Setup guide button in AI settings) lists tested endpoints.
+- **CORS note:** Klad calls endpoints directly, so they must allow browser (CORS)
+  requests. api.openai.com blocks them; use OpenRouter, Ollama (set `OLLAMA_ORIGINS` to
+  allow Klad's origin), LM Studio (enable CORS), or Anthropic directly. MiniMax M Plan
+  works over its OpenAI-compatible endpoint (`https://api.minimax.io/v1`) but not its
+  Anthropic-compatible one. If a request fails with "Load failed", try the other
+  provider protocol.
 - **Edits are gated:** every edit or new file is shown as a diff in an approval dialog
   before anything is written. Approved edits open in an editor tab (undo-able) and are
   saved immediately so compile checks reflect them.
