@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ---
 
+## [0.19.1] - 2026-12-31
+
+### Fixed
+
+- AI file tools now work on Windows UNC and drive-letter project roots:
+  `read_file`/`edit_file`/`write_file` pass OS-native paths to the backend instead
+  of synthetic POSIX paths (previously every read failed with os error 3/123),
+  and the absolute paths returned by `list_files` are accepted as-is.
+- `write_file`/`edit_file` no longer report success when the underlying save
+  fails: the save error is returned to the assistant and the file stays open as
+  a dirty tab.
+
 ## [0.19.0] - 2026-12-31
 
 ### Added
@@ -301,3 +313,4 @@ Initial release: cross-platform Notepad replacement with live Markdown preview (
 [0.16.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.16.0
 [0.17.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.17.0
 [0.19.0]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.19.0
+[0.19.1]: https://github.com/RubenVanDerVeen/klad/releases/tag/v0.19.1

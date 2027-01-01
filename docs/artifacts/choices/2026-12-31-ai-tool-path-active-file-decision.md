@@ -1,7 +1,7 @@
 # AI tool paths: workspace root plus the active tab's file; all open tabs when rootless
 
 - Date: 2026-12-31
-- Status: active
+- Status: active (resolution-form clause superseded in part: the resolver now returns OS-native path strings while comparison stays in the `normalizePath` space, per `2026-12-31-ai-tool-path-os-native-resolution-decision.md`; the reachable set, the rootless exact-or-suffix clause, and the frontend-only enforcement point are all unchanged)
 - Source: docs/artifacts/features/ai-context-and-panel/2026-12-31-ai-context-and-panel-design.md (supersedes 2026-12-18-ai-tool-path-confinement-decision.md)
 
 ## Choice
