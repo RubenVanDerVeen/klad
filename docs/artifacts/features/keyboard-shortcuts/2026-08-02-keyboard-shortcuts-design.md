@@ -102,7 +102,7 @@ On Windows/WebView2, when a menu accelerator fires, the keystroke is consumed at
 
 - **Ctrl+F / Ctrl+H / Ctrl+G** (find/replace/goto): CodeMirror 6's `@codemirror/search` binds Ctrl+F; the menu accelerator handles the others. User reported no issue. Not touched.
 - **Ctrl+= / Ctrl+- / Ctrl+0** (zoom): WebView2 zoom is handled at the app/embedder level; user reported no issue. Not touched.
-- **Ctrl+Shift+M / Ctrl+Shift+L** (preview/theme): no browser default to intercept; accelerator works. Not touched.
+- **Ctrl+Shift+A / Ctrl+Shift+M / Ctrl+Shift+L** (assistant/preview/theme): the earlier "no browser default to intercept" claim was wrong. WebView2 on Windows swallows all three as Edge browser accelerator keys (Search tabs, switch profile, paste-and-search) before the menu accelerator table sees them. Since 2027-01-02 they are rerouted through the keydown fallback in `src/main.ts`; see `docs/artifacts/choices/2027-01-02-webview2-browser-accelerator-swallow-decision.md` for details.
 - **A general "keyboard shortcut" framework / keymap abstraction.** Four more `else if` branches in one handler. No abstraction needed.
 - **Disabling WebView2 browser shortcuts globally.** Rejected per §3.
 
