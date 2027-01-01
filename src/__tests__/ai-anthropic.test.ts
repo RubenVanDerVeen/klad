@@ -74,10 +74,39 @@ describe("anthropicClient.consume", () => {
       'event: content_block_delta\ndata: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"\\"a\\"}"}}\n\n' +
       'event: content_block_delta\ndata: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"y"}}\n\n' +
       'event: message_stop\ndata: {"type":"message_stop"}\n\n';
-    const msg = await anthropicClient(cfg).consume(streamOf(sse), onText);
+    const res = await anthropicClient(cfg).consume(streamOf(sse), onText);
     expect(onText.mock.calls).toEqual([["He"], ["y"]]);
-    const assistant = msg as Extract<ConvoMessage, { role: "assistant" }>;
+    const assistant = res.message as Extract<ConvoMessage, { role: "assistant" }>;
     expect(assistant.text).toBe("Hey");
     expect(assistant.toolCalls).toEqual([{ id: "t1", name: "edit_file", args: { path: "a" } }]);
+    expect(res.usage).toBeUndefined();
+  });
+
+  it("reports input from message_start and output from message_delta", async () => {
+    const sse =
+      'event: message_start\ndata: {"type":"message_start","message":{"usage":{"input_tokens":210,"output_tokens":1}}}\n\n' +
+      'event: content_block_delta\ndata: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"hi"}}\n\n' +
+      'event: message_delta\ndata: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":7}}\n\n' +
+      'event: message_stop\ndata: {"type":"message_stop"}\n\n';
+    const res = await anthropicClient(cfg).consume(streamOf(sse), () => {});
+    expect(res.usage).toEqual({ inputTokens: 210, outputTokens: 7 });
+  });
+
+  it("keeps the last message_delta output count (cumulative, not summed)", async () => {
+    const sse =
+      'event: message_start\ndata: {"type":"message_start","message":{"usage":{"input_tokens":10}}}\n\n' +
+      'event: message_delta\ndata: {"type":"message_delta","usage":{"output_tokens":5}}\n\n' +
+      'event: message_delta\ndata: {"type":"message_delta","usage":{"output_tokens":9}}\n\n' +
+      'event: message_stop\ndata: {"type":"message_stop"}\n\n';
+    const res = await anthropicClient(cfg).consume(streamOf(sse), () => {});
+    expect(res.usage).toEqual({ inputTokens: 10, outputTokens: 9 });
+  });
+
+  it("omits usage when no usage events arrive", async () => {
+    const sse =
+      'event: content_block_delta\ndata: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"hi"}}\n\n' +
+      'event: message_stop\ndata: {"type":"message_stop"}\n\n';
+    const res = await anthropicClient(cfg).consume(streamOf(sse), () => {});
+    expect(res.usage).toBeUndefined();
   });
 });
