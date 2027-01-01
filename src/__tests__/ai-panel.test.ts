@@ -2,11 +2,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { initAssistantPanel } from "../ai/panel";
 import { parseSettings, type Settings } from "../settings";
-import type { ConvoMessage, LlmClient, ToolRuntime } from "../ai/types";
+import type { ConvoMessage, LlmClient, ToolRuntime, Usage } from "../ai/types";
 
 const markup = `
 <section id="assistant" hidden>
-  <div id="assistant-header"><button id="assistantNewChat"></button><button id="assistantSettings"></button><button id="assistantClose"></button></div>
+  <div id="assistant-header"><span id="assistant-usage" hidden></span><button id="assistantNewChat"></button><button id="assistantSettings"></button><button id="assistantClose"></button></div>
   <div id="assistant-msgs"></div>
   <div id="assistant-input-row"><textarea id="assistant-input"></textarea>
     <button id="assistantSend"></button><button id="assistantStop" hidden></button></div>
@@ -19,14 +19,14 @@ function settings(): Settings {
   return s;
 }
 
-function clientReturning(msgs: ConvoMessage[]): LlmClient {
+function clientReturning(msgs: ConvoMessage[], usage?: Usage): LlmClient {
   let i = 0;
   return {
     buildRequest: () => ({ url: "http://x", headers: {}, body: {} }),
     consume: async (_b, onText) => {
       const m = msgs[Math.min(i++, msgs.length - 1)];
       if (m.role !== "tool" && m.text) onText(m.text);
-      return { message: m };
+      return { message: m, usage };
     },
   };
 }
@@ -137,5 +137,39 @@ describe("initAssistantPanel", () => {
     expect(document.getElementById("assistant")!.hasAttribute("hidden")).toBe(false);
     p.setVisible(false);
     expect(document.getElementById("assistant")!.hasAttribute("hidden")).toBe(true);
+  });
+
+  it("shows cumulative token usage in the header and resets it on New chat", async () => {
+    initAssistantPanel(
+      deps({
+        makeClient: vi.fn(() => clientReturning([{ role: "assistant", text: "answer" }], { inputTokens: 1500, outputTokens: 60 })),
+      }),
+    );
+    (document.getElementById("assistant-input") as HTMLTextAreaElement).value = "hi";
+    click("assistantSend");
+    await flush();
+    const span = document.getElementById("assistant-usage")!;
+    expect(span.hasAttribute("hidden")).toBe(false);
+    expect(span.textContent).toBe("in 1.5k · out 60");
+    expect(span.title).toBe("in 1500 · out 60");
+    click("assistantNewChat");
+    expect(span.hasAttribute("hidden")).toBe(true);
+    expect(span.textContent).toBe("");
+  });
+
+  it("accumulates raw sub-1000 totals across turns within one chat", async () => {
+    initAssistantPanel(
+      deps({
+        makeClient: vi.fn(() => clientReturning([{ role: "assistant", text: "a" }], { inputTokens: 30, outputTokens: 4 })),
+      }),
+    );
+    const input = document.getElementById("assistant-input") as HTMLTextAreaElement;
+    input.value = "one";
+    click("assistantSend");
+    await flush();
+    input.value = "two";
+    click("assistantSend");
+    await flush();
+    expect(document.getElementById("assistant-usage")!.textContent).toBe("in 60 · out 8");
   });
 });

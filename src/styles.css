@@ -1001,6 +1001,13 @@ dialog input::placeholder {
   flex: 1;
   font-weight: 600;
 }
+#assistant-usage {
+  color: var(--fg);
+  opacity: 0.6;
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 #assistant-msgs {
   flex: 1;
   overflow-y: auto;
