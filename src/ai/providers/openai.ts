@@ -1,7 +1,7 @@
 import type { AiProviderSettings } from "../../settings";
 import { readSse } from "../sse";
 import { safeParseJson } from "../types";
-import type { ConvoMessage, LlmClient, ToolCall, ToolDef } from "../types";
+import type { ConvoMessage, LlmClient, LlmResponse, ToolCall, ToolDef, Usage } from "../types";
 import { joinUrl } from "./shared";
 
 interface OpenAiToolCallDelta {
@@ -12,6 +12,7 @@ interface OpenAiToolCallDelta {
 
 interface OpenAiChunk {
   choices?: { delta?: { content?: string; tool_calls?: OpenAiToolCallDelta[] }; finish_reason?: string | null }[];
+  usage?: { prompt_tokens?: number; completion_tokens?: number };
 }
 
 function toOpenAiMessage(m: ConvoMessage): Record<string, unknown> {
@@ -43,6 +44,7 @@ export function openaiClient(cfg: AiProviderSettings): LlmClient {
         body: {
           model: cfg.model,
           stream: true,
+          stream_options: { include_usage: true },
           messages: [{ role: "system", content: system }, ...convo.map(toOpenAiMessage)],
           ...(tools.length
             ? {
@@ -58,6 +60,7 @@ export function openaiClient(cfg: AiProviderSettings): LlmClient {
     async consume(body, onText) {
       let text = "";
       const calls = new Map<number, { id: string; name: string; args: string }>();
+      let usage: Usage | undefined;
       for await (const ev of readSse(body)) {
         if (ev.data === "[DONE]") break;
         let chunk: OpenAiChunk;
@@ -65,6 +68,11 @@ export function openaiClient(cfg: AiProviderSettings): LlmClient {
           chunk = JSON.parse(ev.data) as OpenAiChunk;
         } catch {
           continue; // ignore non-JSON keep-alives
+        }
+        const inTok = chunk.usage?.prompt_tokens;
+        const outTok = chunk.usage?.completion_tokens;
+        if (typeof inTok === "number" && Number.isFinite(inTok) && typeof outTok === "number" && Number.isFinite(outTok)) {
+          usage = { inputTokens: inTok, outputTokens: outTok };
         }
         const delta = chunk.choices?.[0]?.delta;
         if (!delta) continue;
@@ -85,7 +93,8 @@ export function openaiClient(cfg: AiProviderSettings): LlmClient {
         .map((c) => ({ id: c.id, name: c.name, args: safeParseJson(c.args) }));
       const msg: ConvoMessage = { role: "assistant", text };
       if (toolCalls.length) msg.toolCalls = toolCalls;
-      return msg;
+      const res: LlmResponse = { message: msg, usage };
+      return res;
     },
   };
 }

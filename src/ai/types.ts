@@ -24,10 +24,22 @@ export interface LlmRequest {
   body: unknown;
 }
 
+/** Token usage for one completed provider round, as reported by the provider. */
+export interface Usage {
+  inputTokens: number;
+  outputTokens: number;
+}
+
+/** What `consume` resolves with: the assistant message plus optional reported usage. */
+export interface LlmResponse {
+  message: ConvoMessage;
+  usage?: Usage;
+}
+
 export interface LlmClient {
   buildRequest(convo: ConvoMessage[], system: string, tools: ToolDef[]): LlmRequest;
-  /** Consume the streaming response body; stream text deltas via onText; resolve with the assistant message. */
-  consume(body: ReadableStream<Uint8Array>, onText: (delta: string) => void): Promise<ConvoMessage>;
+  /** Consume the streaming response body; stream text deltas via onText; resolve with the assistant message and any reported token usage. */
+  consume(body: ReadableStream<Uint8Array>, onText: (delta: string) => void): Promise<LlmResponse>;
 }
 
 export interface ToolRuntime {
