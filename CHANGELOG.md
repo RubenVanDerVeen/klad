@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- The AI assistant panel header shows the chat's cumulative token usage
+  ("in X · out Y", input summed over every provider round) and resets it on
+  New chat. Providers that do not report usage leave the readout empty.
+
 ## [0.19.1] - 2027-01-01
 
 ### Fixed

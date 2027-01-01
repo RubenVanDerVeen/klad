@@ -209,6 +209,11 @@ Format → AI Settings…, or in the Settings button in the assistant panel head
 - **Edits are gated:** every edit or new file is shown as a diff in an approval dialog
   before anything is written. Approved edits open in an editor tab (undo-able) and are
   saved immediately so compile checks reflect them.
+- **Token usage:** the panel header shows the chat's cumulative token usage
+  ("in X · out Y", updated after every provider round, reset by New chat).
+  Input tokens are summed over rounds: each tool round re-sends the context,
+  so the total reflects what the provider bills. Endpoints that do not report
+  usage leave the readout empty.
 - **Typst projects:** when the open folder contains `.typ` files (or a Typst tab is open),
   a built-in Typst skill is added to the assistant's context and a `compile_typst` tool
   lets it verify its own edits.

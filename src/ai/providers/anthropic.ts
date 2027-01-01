@@ -1,7 +1,7 @@
 import type { AiProviderSettings } from "../../settings";
 import { readSse } from "../sse";
 import { safeParseJson } from "../types";
-import type { ConvoMessage, LlmClient, ToolCall } from "../types";
+import type { ConvoMessage, LlmClient, LlmResponse, ToolCall } from "../types";
 import { joinUrl } from "./shared";
 
 const ANTHROPIC_VERSION = "2026-10-21";
@@ -28,6 +28,8 @@ interface AnthropicStreamEvent {
   index?: number;
   content_block?: { type: string; id?: string; name?: string };
   delta?: { type: string; text?: string; partial_json?: string };
+  message?: { usage?: { input_tokens?: number; output_tokens?: number } };
+  usage?: { output_tokens?: number };
   error?: { message?: string };
 }
 
@@ -90,8 +92,10 @@ export function anthropicClient(cfg: AiProviderSettings): LlmClient {
       let text = "";
       const blocks = new Map<number, { id: string; name: string; args: string }>();
       let currentBlock: number | null = null;
+      let usageIn: number | undefined;
+      let usageOut: number | undefined;
 
-      const finish = (): ConvoMessage => {
+      const finish = (): LlmResponse => {
         const toolCalls: ToolCall[] = [...blocks.values()].map((b) => ({
           id: b.id,
           name: b.name,
@@ -99,7 +103,13 @@ export function anthropicClient(cfg: AiProviderSettings): LlmClient {
         }));
         const msg: ConvoMessage = { role: "assistant", text };
         if (toolCalls.length) msg.toolCalls = toolCalls;
-        return msg;
+        return {
+          message: msg,
+          usage:
+            usageIn !== undefined || usageOut !== undefined
+              ? { inputTokens: usageIn ?? 0, outputTokens: usageOut ?? 0 }
+              : undefined,
+        };
       };
 
       for await (const ev of readSse(body)) {
@@ -124,6 +134,16 @@ export function anthropicClient(cfg: AiProviderSettings): LlmClient {
             } else if (msg.delta?.type === "input_json_delta" && currentBlock !== null && msg.delta.partial_json) {
               const b = blocks.get(currentBlock);
               if (b) b.args += msg.delta.partial_json;
+            }
+            break;
+          case "message_start":
+            if (typeof msg.message?.usage?.input_tokens === "number" && Number.isFinite(msg.message.usage.input_tokens)) {
+              usageIn = msg.message.usage.input_tokens;
+            }
+            break;
+          case "message_delta":
+            if (typeof msg.usage?.output_tokens === "number" && Number.isFinite(msg.usage.output_tokens)) {
+              usageOut = msg.usage.output_tokens;
             }
             break;
           case "message_stop":

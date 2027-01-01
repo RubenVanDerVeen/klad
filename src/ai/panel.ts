@@ -35,11 +35,27 @@ export function initAssistantPanel(deps: PanelDeps): { setVisible(on: boolean): 
   const newChat = document.getElementById("assistantNewChat") as HTMLButtonElement;
   const settingsBtn = document.getElementById("assistantSettings") as HTMLButtonElement;
   const closeBtn = document.getElementById("assistantClose") as HTMLButtonElement;
+  const usageEl = document.getElementById("assistant-usage") as HTMLElement;
 
   const chat: ChatUi = createChatUi(msgs, (t) => renderMarkdown(t));
   let convo: ConvoMessage[] = [];
   let running = false;
   let currentAbort: AbortController | null = null;
+  let tokensIn = 0;
+  let tokensOut = 0;
+
+  const formatTokens = (n: number): string => {
+    if (n < 1000) return String(n);
+    if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+    return `${(n / 1_000).toFixed(1)}k`;
+  };
+
+  const renderUsage = (): void => {
+    const empty = tokensIn === 0 && tokensOut === 0;
+    usageEl.hidden = empty;
+    usageEl.textContent = empty ? "" : `in ${formatTokens(tokensIn)} · out ${formatTokens(tokensOut)}`;
+    usageEl.title = empty ? "" : `in ${tokensIn} · out ${tokensOut}`;
+  };
 
   const setBusy = (busy: boolean) => {
     running = busy;
@@ -59,6 +75,11 @@ export function initAssistantPanel(deps: PanelDeps): { setVisible(on: boolean): 
     },
     onAssistantDone: () => {
       if (assistantBubble) chat.endAssistant(assistantBubble, assistantText);
+    },
+    onUsage: (u) => {
+      tokensIn += u.inputTokens;
+      tokensOut += u.outputTokens;
+      renderUsage();
     },
     onError: (message) => {
       chat.addError(message);
@@ -126,6 +147,9 @@ export function initAssistantPanel(deps: PanelDeps): { setVisible(on: boolean): 
   newChat.onclick = () => {
     convo = [];
     chat.clear();
+    tokensIn = 0;
+    tokensOut = 0;
+    renderUsage();
   };
   settingsBtn.onclick = () => deps.onOpenSettings();
   closeBtn.onclick = () => deps.onClosePanel();

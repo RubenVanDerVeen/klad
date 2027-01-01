@@ -20,6 +20,7 @@ describe("openaiClient.buildRequest", () => {
     const body = req.body as Record<string, any>;
     expect(body.model).toBe("m-1");
     expect(body.stream).toBe(true);
+    expect(body.stream_options).toEqual({ include_usage: true });
     expect(body.messages[0]).toEqual({ role: "system", content: "SYS" });
     expect(body.tools[0]).toEqual({
       type: "function",
@@ -49,11 +50,35 @@ describe("openaiClient.consume", () => {
       'data: {"choices":[{"delta":{"content":"lo"}}]}\n\n' +
       'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n' +
       "data: [DONE]\n\n";
-    const msg = await openaiClient(cfg).consume(streamOf(sse), onText);
+    const res = await openaiClient(cfg).consume(streamOf(sse), onText);
     expect(onText.mock.calls).toEqual([["Hel"], ["lo"]]);
-    expect(msg).toEqual({ role: "assistant", text: "Hello" });
-    const assistant = msg as Extract<ConvoMessage, { role: "assistant" }>;
+    expect(res.message).toEqual({ role: "assistant", text: "Hello" });
+    const assistant = res.message as Extract<ConvoMessage, { role: "assistant" }>;
     expect(assistant.toolCalls).toBeUndefined();
+    expect(res.usage).toBeUndefined();
+  });
+
+  it("returns usage from the final usage chunk (empty choices)", async () => {
+    const sse = 'data: {"choices":[{"delta":{"content":"hi"}}]}\n\n' +
+      'data: {"choices":[],"usage":{"prompt_tokens":120,"completion_tokens":34}}\n\n' +
+      "data: [DONE]\n\n";
+    const res = await openaiClient(cfg).consume(streamOf(sse), () => {});
+    expect(res.message).toEqual({ role: "assistant", text: "hi" });
+    expect(res.usage).toEqual({ inputTokens: 120, outputTokens: 34 });
+  });
+
+  it("omits usage when the server sends none", async () => {
+    const sse = 'data: {"choices":[{"delta":{"content":"hi"}}]}\n\n' +
+      "data: [DONE]\n\n";
+    const res = await openaiClient(cfg).consume(streamOf(sse), () => {});
+    expect(res.usage).toBeUndefined();
+  });
+
+  it("ignores malformed usage fields", async () => {
+    const sse = 'data: {"choices":[],"usage":{"prompt_tokens":"many","completion_tokens":3}}\n\n' +
+      "data: [DONE]\n\n";
+    const res = await openaiClient(cfg).consume(streamOf(sse), () => {});
+    expect(res.usage).toBeUndefined();
   });
 
   it("accumulates tool_call fragments by index and parses arguments", async () => {
@@ -61,8 +86,8 @@ describe("openaiClient.consume", () => {
       'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"th\\":\\"a\\"}"}}]}}]}\n\n' +
       'data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}\n\n' +
       "data: [DONE]\n\n";
-    const msg = await openaiClient(cfg).consume(streamOf(sse), () => {});
-    const assistant = msg as Extract<ConvoMessage, { role: "assistant" }>;
+    const res = await openaiClient(cfg).consume(streamOf(sse), () => {});
+    const assistant = res.message as Extract<ConvoMessage, { role: "assistant" }>;
     expect(assistant.toolCalls).toEqual([{ id: "c1", name: "edit_file", args: { path: "a" } }]);
   });
 });

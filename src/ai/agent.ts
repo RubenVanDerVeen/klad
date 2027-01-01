@@ -1,4 +1,4 @@
-import type { ConvoMessage, LlmClient, ToolDef, ToolRuntime, ToolResult } from "./types";
+import type { ConvoMessage, LlmClient, ToolDef, ToolRuntime, ToolResult, Usage } from "./types";
 import { executeTool, type ToolContext } from "./tools";
 
 export const MAX_TOOL_ROUNDS = 12;
@@ -18,6 +18,8 @@ export interface AgentEvents {
   onToolCall(name: string, args: unknown): void;
   onToolResult(name: string, result: ToolResult): void;
   onAssistantDone(msg: ConvoMessage): void;
+  /** Called once per completed provider round with that round's reported token usage. */
+  onUsage?(usage: Usage): void;
   onError(message: string): void;
   onStopped(): void;
 }
@@ -86,9 +88,10 @@ export async function runAgentTurn(
         events.onError(httpErrorMessage(resp.status, detail));
         return history;
       }
-      const assistant = await deps.client.consume(resp.body, events.onText);
+      const { message: assistant, usage } = await deps.client.consume(resp.body, events.onText);
       history.push(assistant);
       events.onAssistantDone(assistant);
+      if (usage) events.onUsage?.(usage);
       const calls = assistant.role === "assistant" ? assistant.toolCalls : undefined;
       if (!calls?.length) return history;
       for (const call of calls) {
