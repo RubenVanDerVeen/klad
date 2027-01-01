@@ -1,6 +1,7 @@
 import "katex/dist/katex.min.css";
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import type { CheckMenuItem } from "@tauri-apps/api/menu";
 import { gotoLine, openSearchPanel } from "@codemirror/search";
 import { EditorView } from "@codemirror/view";
 import { askSave, showError } from "./dialogs";
@@ -18,7 +19,7 @@ import {
   type JumpTarget,
 } from "./fileio";
 import { createToolRuntime } from "./ai/runtime";
-import { MenuHandles, setupMenu, syncRecentFolders } from "./menu";
+import { MenuActions, MenuHandles, setupMenu, syncRecentFolders } from "./menu";
 import { openPackagesDialog } from "./packages";
 import { clearSession, loadSession, saveSession, Session, toSession } from "./session";
 import { clampFontSize, clampZoom, loadSettings, saveSettings, Settings } from "./settings";
@@ -638,88 +639,86 @@ const assistantPanel = initAssistantPanel({
   },
 });
 
+const menuActions: MenuActions = {
+  newFile: () => void doNew(),
+  openFile: () => void doOpen(),
+  saveFile: () => void doSave(),
+  saveFileAs: () => void doSaveAs(),
+  print: () => window.print(),
+  exit: () => void appWindow.close(),
+  find: () => {
+    const t = activeTab();
+    if (t) openSearchPanel(t.view);
+  },
+  replace: () => {
+    const t = activeTab();
+    if (t) openSearchPanel(t.view);
+  },
+  goToLine: () => {
+    const t = activeTab();
+    if (t) gotoLine(t.view);
+  },
+  setWrap: (on) => {
+    settings.wrap = on;
+    for (const t of runtime) setWrap(t.view, on);
+    saveSettings(settings);
+  },
+  zoomIn: () => setZoom(settings.zoom + 10),
+  zoomOut: () => setZoom(settings.zoom - 10),
+  zoomReset: () => setZoom(100),
+  jumpToPreview: () => jumpToPreviewFromCursor(),
+  chooseFont: () => openFontDialog(),
+  chooseAiSettings: () => openAiSettingsDialog(settings),
+  togglePreview: (on) => {
+    const t = activeTab();
+    if (!t) {
+      // No note open: there is nothing to preview. Keep the pane hidden
+      // and revert the checkmark the menu already flipped.
+      void menuHandles?.previewItem.setChecked(false);
+      return;
+    }
+    setPreviewVisible(on);
+    if (on) renderPreviewNow(getText(t.view));
+  },
+  toggleSidebar: (on) => {
+    const s = getUiLayout();
+    s.sidebarHidden = !on;
+    saveUiLayout(s);
+    applyUiLayout(s);
+  },
+  toggleAssistant: (on) => {
+    assistantPanel.setVisible(on);
+  },
+  chooseTheme: () => {
+    void openThemeDialog({
+      settings,
+      onThemeChanged: () => activeTab()?.view.focus(),
+    });
+  },
+  closeTab: () => {
+    const id = coll.activeId;
+    if (id) void closeTabById(id);
+  },
+  onOpenFolder: () => void openFolder(),
+  onCloseFolder: () => closeFolder(),
+  nextTab: () => {
+    const next = nextTab(coll);
+    if (next.activeId && next.activeId !== coll.activeId) switchToTab(next.activeId);
+  },
+  prevTab: () => {
+    const prev = prevTab(coll);
+    if (prev.activeId && prev.activeId !== coll.activeId) switchToTab(prev.activeId);
+  },
+  managePackages: () =>
+    openPackagesDialog({
+      onPackagesChanged: () => {
+        const t = activeTab();
+        if (isPreviewVisible() && t) renderPreviewNow(getText(t.view));
+      },
+    }),
+};
 try {
-  menuHandles = await setupMenu(
-    {
-      newFile: () => void doNew(),
-      openFile: () => void doOpen(),
-      saveFile: () => void doSave(),
-      saveFileAs: () => void doSaveAs(),
-      print: () => window.print(),
-      exit: () => void appWindow.close(),
-      find: () => {
-        const t = activeTab();
-        if (t) openSearchPanel(t.view);
-      },
-      replace: () => {
-        const t = activeTab();
-        if (t) openSearchPanel(t.view);
-      },
-      goToLine: () => {
-        const t = activeTab();
-        if (t) gotoLine(t.view);
-      },
-      setWrap: (on) => {
-        settings.wrap = on;
-        for (const t of runtime) setWrap(t.view, on);
-        saveSettings(settings);
-      },
-      zoomIn: () => setZoom(settings.zoom + 10),
-      zoomOut: () => setZoom(settings.zoom - 10),
-      zoomReset: () => setZoom(100),
-      jumpToPreview: () => jumpToPreviewFromCursor(),
-      chooseFont: () => openFontDialog(),
-      chooseAiSettings: () => openAiSettingsDialog(settings),
-      togglePreview: (on) => {
-        const t = activeTab();
-        if (!t) {
-          // No note open: there is nothing to preview. Keep the pane hidden
-          // and revert the checkmark the menu already flipped.
-          void menuHandles?.previewItem.setChecked(false);
-          return;
-        }
-        setPreviewVisible(on);
-        if (on) renderPreviewNow(getText(t.view));
-      },
-      toggleSidebar: (on) => {
-        const s = getUiLayout();
-        s.sidebarHidden = !on;
-        saveUiLayout(s);
-        applyUiLayout(s);
-      },
-      toggleAssistant: (on) => {
-        assistantPanel.setVisible(on);
-      },
-      chooseTheme: () => {
-        void openThemeDialog({
-          settings,
-          onThemeChanged: () => activeTab()?.view.focus(),
-        });
-      },
-      closeTab: () => {
-        const id = coll.activeId;
-        if (id) void closeTabById(id);
-      },
-      onOpenFolder: () => void openFolder(),
-      onCloseFolder: () => closeFolder(),
-      nextTab: () => {
-        const next = nextTab(coll);
-        if (next.activeId && next.activeId !== coll.activeId) switchToTab(next.activeId);
-      },
-      prevTab: () => {
-        const prev = prevTab(coll);
-        if (prev.activeId && prev.activeId !== coll.activeId) switchToTab(prev.activeId);
-      },
-      managePackages: () =>
-        openPackagesDialog({
-          onPackagesChanged: () => {
-            const t = activeTab();
-            if (isPreviewVisible() && t) renderPreviewNow(getText(t.view));
-          },
-        }),
-    },
-    settings.wrap,
-  );
+  menuHandles = await setupMenu(menuActions, settings.wrap);
   await syncRecents(loadRecentFolders());
 } catch (e) {
   console.error("menu setup failed:", e);
@@ -743,11 +742,24 @@ initTabBar({
 
 initTree({ onOpen: openPath, listDir });
 
-// WebView2 (Windows) swallows a fixed set of "browser shortcuts" — Ctrl+N/O/S/Shift+S
-// and Ctrl+W — before the Tauri menu accelerator can see them. The accelerator is
-// unreachable from app code for these keys, but the keydown still fires on window,
-// so we reroute them here to the same fns the menu uses. On Linux (WebKitGTK) the
-// accelerator handles them and this is a no-op duplicate, neutralized by preventDefault.
+// ponytail: mirrors the CheckMenuItem menu path. The menu action reads the check
+// state after Tauri flipped it; on the reroute path we flip it ourselves, so the
+// menu checkmark stays in sync with the pane it drives.
+async function rerouteCheckItem(
+  item: CheckMenuItem | undefined,
+  act: (on: boolean) => void,
+): Promise<void> {
+  if (!item) return;
+  const on = !(await item.isChecked());
+  await item.setChecked(on);
+  act(on);
+}
+
+// WebView2 (Windows) swallows a fixed set of "browser shortcuts" — Ctrl+N/O/S/Shift+S,
+// Ctrl+W and Ctrl+Shift+A/M/L — before the Tauri menu accelerator can see them. The
+// accelerator is unreachable from app code for these keys, but the keydown still fires
+// on window, so we reroute them here to the same fns the menu uses. On Linux (WebKitGTK)
+// the accelerator handles them and this is a no-op duplicate, neutralized by preventDefault.
 window.addEventListener("keydown", (e) => {
   const ctrl = e.ctrlKey || e.metaKey;
   if (!ctrl) return;
@@ -772,6 +784,15 @@ window.addEventListener("keydown", (e) => {
   } else if (key === "j") {
     e.preventDefault();
     jumpToPreviewFromCursor();
+  } else if (key === "m" && e.shiftKey) {
+    e.preventDefault();
+    void rerouteCheckItem(menuHandles?.previewItem, (on) => menuActions.togglePreview(on));
+  } else if (key === "a" && e.shiftKey) {
+    e.preventDefault();
+    void rerouteCheckItem(menuHandles?.assistantItem, (on) => menuActions.toggleAssistant(on));
+  } else if (key === "l" && e.shiftKey) {
+    e.preventDefault();
+    menuActions.chooseTheme();
   }
 });
 

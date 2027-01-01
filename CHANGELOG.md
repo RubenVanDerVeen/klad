@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- Ctrl+Shift+A (AI assistant), Ctrl+Shift+M (Markdown preview) and Ctrl+Shift+L
+  (Theme…) now work on Windows: WebView2 swallowed them as browser accelerator
+  keys before the Tauri menu accelerator could see them, so the window keydown
+  handler now reroutes them to the same actions the menu items call.
+
 ## [0.20.0] - 2027-01-01
 
 ### Added
