@@ -10,7 +10,7 @@ function fakeClient(script: ConvoMessage[]): LlmClient {
       const msg = script[Math.min(call, script.length - 1)];
       call++;
       if (msg.role !== "tool" && msg.text) onText(msg.text);
-      return msg;
+      return { message: msg };
     }),
   };
 }
@@ -105,6 +105,36 @@ describe("runAgentTurn", () => {
     const sent = (client.buildRequest as ReturnType<typeof vi.fn>).mock.calls[0][0] as ConvoMessage[];
     expect(sent.length).toBeLessThanOrEqual(50);
     expect(sent[0].role).toBe("user");
+    vi.unstubAllGlobals();
+  });
+
+  it("emits onUsage once per round when the client reports usage", async () => {
+    vi.stubGlobal("fetch", vi.fn(fetchOk));
+    let call = 0;
+    const client: LlmClient = {
+      buildRequest: () => ({ url: "http://x", headers: {}, body: {} }),
+      consume: async () => {
+        call++;
+        const message: ConvoMessage =
+          call === 1
+            ? { role: "assistant", text: "", toolCalls: [{ id: "c1", name: "read_file", args: { path: "a.md" } }] }
+            : { role: "assistant", text: "done" };
+        return { message, usage: { inputTokens: 100 * call, outputTokens: 5 * call } };
+      },
+    };
+    const events = { ...noEvents(), onUsage: vi.fn() };
+    await runAgentTurn([], "go", baseDeps(client), events, new AbortController().signal);
+    expect(events.onUsage).toHaveBeenCalledTimes(2);
+    expect(events.onUsage).toHaveBeenNthCalledWith(1, { inputTokens: 100, outputTokens: 5 });
+    expect(events.onUsage).toHaveBeenNthCalledWith(2, { inputTokens: 200, outputTokens: 10 });
+    vi.unstubAllGlobals();
+  });
+
+  it("never calls onUsage when the client reports none", async () => {
+    vi.stubGlobal("fetch", vi.fn(fetchOk));
+    const events = { ...noEvents(), onUsage: vi.fn() };
+    await runAgentTurn([], "hi", baseDeps(fakeClient([{ role: "assistant", text: "ok" }])), events, new AbortController().signal);
+    expect(events.onUsage).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
 });

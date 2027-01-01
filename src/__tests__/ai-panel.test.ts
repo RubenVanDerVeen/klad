@@ -26,7 +26,7 @@ function clientReturning(msgs: ConvoMessage[]): LlmClient {
     consume: async (_b, onText) => {
       const m = msgs[Math.min(i++, msgs.length - 1)];
       if (m.role !== "tool" && m.text) onText(m.text);
-      return m;
+      return { message: m };
     },
   };
 }
@@ -114,7 +114,7 @@ describe("initAssistantPanel", () => {
         seenSystem = system;
         return { url: "http://x", headers: {}, body: {} };
       },
-      consume: async () => ({ role: "assistant", text: "ok" }),
+      consume: async () => ({ message: { role: "assistant", text: "ok" } }),
     };
     initAssistantPanel(
       deps({
